@@ -64,6 +64,15 @@ Supports scoped lookups:
 - Verse scope: shows the word's entry from the lexicon
 - Chapter/book scope: also lists every verse in that scope where the word appears
 
+Two transliteration schemes are shown side by side:
+
+| Column | Scheme | Source |
+|--------|--------|--------|
+| **Translit.** (cyan) | SBL academic | `transliteration` column — from openscriptures JS |
+| **Phonetic** (magenta) | Strong's original 1890 phonetic | `pronunciation` column — from morphgnt XML (CC0) |
+
+The `pronunciation` column is added by migration at runtime if the DB predates it (`_migrate()`).
+
 **Key tables:** `verse_words`, `strongs`, `verses`
 
 ---
@@ -135,7 +144,7 @@ Re-importing a source with the same name deletes the old notes first before inse
 |-------|-------------|
 | `verses` | Full Bible text across all translations |
 | `verse_words` | Word-level tagging with Strong's numbers |
-| `strongs` | Strong's Hebrew and Greek lexicon entries |
+| `strongs` | Strong's Hebrew and Greek lexicon entries; `transliteration` = SBL, `pronunciation` = Strong's original phonetic |
 | `cross_references` | 430,000+ verse cross-reference pairs |
 | `commentary` | Imported exegetical notes — verse, book intro, and article rows |
 | `commentary_sources` | Metadata and book coverage per imported source |
