@@ -5,15 +5,22 @@ from rich.table import Table
 from rich.rule import Rule
 from rich.text import Text
 
+from modules.grammar import decode as decode_grammar
+
 console = Console()
 
 
 def _migrate(cur):
-    """Add pronunciation column if the DB predates it."""
+    """Add columns if the DB predates them."""
     cur.execute("PRAGMA table_info(strongs)")
-    cols = {row[1] for row in cur.fetchall()}
-    if "pronunciation" not in cols:
+    strongs_cols = {row[1] for row in cur.fetchall()}
+    if "pronunciation" not in strongs_cols:
         cur.execute("ALTER TABLE strongs ADD COLUMN pronunciation TEXT DEFAULT ''")
+
+    cur.execute("PRAGMA table_info(verse_words)")
+    vw_cols = {row[1] for row in cur.fetchall()}
+    if "grammar" not in vw_cols:
+        cur.execute("ALTER TABLE verse_words ADD COLUMN grammar TEXT DEFAULT ''")
 
 
 def _has_custom_lexicon(cur):
@@ -185,6 +192,16 @@ def _show_scoped_strongs(cur, word, book, chapter):
 
 
 def _show_word(cur, word, ref, book=""):
+    # Parse the verse ref first — used by both Strong's number and English word paths
+    ref_parts = ref.split()
+    cv        = ref_parts[-1]
+    book_name = " ".join(ref_parts[:-1]) if len(ref_parts) > 2 else ref_parts[0]
+    try:
+        ch, v = cv.split(":")
+        ch, v = int(ch), int(v)
+    except ValueError:
+        ch = v = None
+
     # Direct Strong's number lookup: H7225 or G3056
     if re.match(r'^[HhGg]\d+$', word):
         number = word.upper()
@@ -196,7 +213,16 @@ def _show_word(cur, word, ref, book=""):
             )
             row = cur.fetchone()
         if row:
-            _render_entry(row)
+            # Fetch grammar tag for this specific occurrence in the verse
+            gram = ""
+            if ch and v:
+                cur.execute(
+                    "SELECT grammar FROM verse_words WHERE book=? AND chapter=? AND verse=? AND strongs_number=? LIMIT 1",
+                    (book_name, ch, v, number),
+                )
+                gram_row = cur.fetchone()
+                gram = gram_row[0] if gram_row else ""
+            _render_entry(row, grammar_tag=gram)
         else:
             console.print(f"[yellow]Strong's number '{number}' not found in lexicon.[/yellow]")
         return
@@ -204,24 +230,13 @@ def _show_word(cur, word, ref, book=""):
     word_clean = word.lower().strip(".,;:!?\"'")
     stems = _word_stems(word_clean)
 
-    # Parse verse ref to get candidate Strong's numbers from verse_words
-    ref_parts = ref.split()
-    # ref is like "Genesis 1:1" — book may be multi-word
-    cv = ref_parts[-1]
-    book_name = " ".join(ref_parts[:-1]) if len(ref_parts) > 2 else ref_parts[0]
-    try:
-        ch, v = cv.split(":")
-        ch, v = int(ch), int(v)
-    except ValueError:
-        ch = v = None
-
     row = None
 
     if ch and v:
         # Get all Strong's entries for this verse, search gloss within that candidate set
         cur.execute(
             """
-            SELECT s.number, s.language, s.word, s.transliteration, s.gloss, s.definition, s.root, s.rich_gloss, s.rich_definition, s.pronunciation
+            SELECT s.number, s.language, s.word, s.transliteration, s.gloss, s.definition, s.root, s.rich_gloss, s.rich_definition, s.pronunciation, vw.grammar
             FROM verse_words vw
             JOIN strongs s ON s.number = vw.strongs_number
             WHERE vw.book=? AND vw.chapter=? AND vw.verse=?
@@ -263,7 +278,9 @@ def _show_word(cur, word, ref, book=""):
 def _show_all_words(cur, book, chapter, verse, ref):
     cur.execute(
         """
-        SELECT vw.word_position, s.number, s.language, s.word, s.transliteration, s.pronunciation, s.gloss, s.root, s.rich_gloss
+        SELECT vw.word_position, s.number, s.language, s.word,
+               s.transliteration, s.pronunciation, s.gloss, s.rich_gloss,
+               vw.grammar
         FROM verse_words vw
         JOIN strongs s ON s.number = vw.strongs_number
         WHERE vw.book=? AND vw.chapter=? AND vw.verse=?
@@ -277,36 +294,40 @@ def _show_all_words(cur, book, chapter, verse, ref):
         console.print("[yellow]No lexicon data mapped for this verse yet.[/yellow]")
         return
 
-    # Show pronunciation column only when at least one entry has it
-    has_pron = any(row[5] for row in rows)
+    # Decode grammar tags for all rows
+    decoded = [
+        (pos, num, lang, orig, translit, pron, gloss, rich_gloss,
+         decode_grammar(gram, lang))
+        for pos, num, lang, orig, translit, pron, gloss, rich_gloss, gram in rows
+    ]
+
+    has_pron = any(r[5] for r in decoded)
+    has_gram = any(r[8] for r in decoded)
 
     table = Table(show_header=True, header_style="bold dim", box=None, padding=(0, 2), expand=False)
-    table.add_column("#",        style="dim",    justify="right", min_width=2)
-    table.add_column("Strong's", style="yellow", min_width=7)
-    table.add_column("Lang",     style="dim",    min_width=6)
-    table.add_column("Original", style="bold",   min_width=8)
-    table.add_column("Translit.",style="cyan",   min_width=10)
+    table.add_column("#",        style="dim",     justify="right", min_width=2)
+    table.add_column("Strong's", style="yellow",  min_width=7)
+    table.add_column("Lang",     style="dim",     min_width=6)
+    table.add_column("Original", style="bold",    min_width=8)
+    table.add_column("Translit.", style="cyan",   min_width=10)
     if has_pron:
-        table.add_column("Phonetic", style="magenta", min_width=10)
+        table.add_column("Phonetic",  style="magenta", min_width=10)
+    if has_gram:
+        table.add_column("Form",      style="blue",    min_width=16)
     table.add_column("Gloss",    style="green")
 
-    for pos, num, lang, orig, translit, pron, gloss, root, rich_gloss in rows:
+    for pos, num, lang, orig, translit, pron, gloss, rich_gloss, form in decoded:
         display_gloss = rich_gloss or gloss
         short_gloss = (display_gloss or "").split(";")[0].strip()
-        row_data = [
-            str(pos + 1),
-            num or "",
-            lang or "",
-            orig or "",
-            translit or "",
-        ]
+        row_data = [str(pos + 1), num or "", lang or "", orig or "", translit or ""]
         if has_pron:
             row_data.append(pron or "")
+        if has_gram:
+            row_data.append(form or "")
         row_data.append(short_gloss)
         table.add_row(*row_data)
 
     console.print(table)
-
     console.print()
     console.rule(style="dim")
     console.print()
@@ -366,19 +387,29 @@ def _gloss_search(cur, stems, language):
     return None
 
 
-def _render_entry(row):
+def _render_entry(row, grammar_tag=""):
     number, language, word, translit, gloss, definition, root, rich_gloss, rich_definition, *extra = row
     pron = extra[0] if extra else ""
+    # Grammar tag may come from the row itself (11th column) or from the caller
+    if len(extra) > 1:
+        grammar_tag = extra[1] or grammar_tag
 
     display_gloss = rich_gloss or gloss
     display_def   = rich_definition or definition
 
-    # Build the header line: number  word  SBL-translit  (phonetic)  (language)
+    # Header: number  word  SBL-translit  (phonetic)  (language)
     header = f"  [yellow]{number}[/yellow]  [bold]{word}[/bold]  [cyan]{translit}[/cyan]"
     if pron:
         header += f"  [magenta]({pron})[/magenta]"
     header += f"  [dim]({language})[/dim]"
     console.print(header)
+
+    # Decoded grammatical form on its own line
+    if grammar_tag:
+        form = decode_grammar(grammar_tag, language)
+        if form:
+            console.print(f"  [blue]Form:[/blue]   {form}")
+
     console.print()
     if display_gloss:
         console.print(f"  [green]Gloss:[/green]  {display_gloss}")

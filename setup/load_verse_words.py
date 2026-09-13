@@ -108,21 +108,26 @@ def _load_hebrew(cur):
         pos = 0
 
         for m in re.finditer(
-            r'<verse osisID="[^.]+\.(\d+)\.(\d+)"|<w[^>]+lemma="([^"]+)"[^>]*>',
+            r'<verse osisID="[^.]+\.(\d+)\.(\d+)"|(<w\b[^>]+>)',
             content,
         ):
             if m.group(1):  # verse tag
                 current_ch = int(m.group(1))
-                current_v = int(m.group(2))
+                current_v  = int(m.group(2))
                 pos = 0
-            elif m.group(3) and current_ch:  # word tag
-                strongs = _parse_lemma(m.group(3))
-                if strongs:
-                    rows.append((book_name, current_ch, current_v, pos, strongs))
-                    pos += 1
+            elif m.group(3) and current_ch:  # word tag — extract lemma + morph
+                wtag    = m.group(3)
+                lemma_m = re.search(r'lemma="([^"]+)"', wtag)
+                morph_m = re.search(r'morph="([^"]+)"', wtag)
+                if lemma_m:
+                    strongs = _parse_lemma(lemma_m.group(1))
+                    morph   = morph_m.group(1) if morph_m else ''
+                    if strongs:
+                        rows.append((book_name, current_ch, current_v, pos, strongs, morph))
+                        pos += 1
 
     cur.executemany(
-        "INSERT OR IGNORE INTO verse_words (book, chapter, verse, word_position, strongs_number) VALUES (?,?,?,?,?)",
+        "INSERT OR IGNORE INTO verse_words (book, chapter, verse, word_position, strongs_number, grammar) VALUES (?,?,?,?,?,?)",
         rows,
     )
     print(f"  Hebrew: loaded {len(rows):,} word mappings.")
@@ -150,8 +155,9 @@ def _load_greek(cur):
                 if len(parts) < 5:
                     continue
 
-                ref = parts[0].strip()   # e.g. "41_Mat.001.001"
-                strongs_raw = parts[4].strip()  # e.g. "G0976"
+                ref         = parts[0].strip()   # e.g. "41_Mat.001.001"
+                strongs_raw = parts[4].strip()   # e.g. "G0976"
+                grammar_raw = parts[5].strip()   if len(parts) > 5 else ""
 
                 if not strongs_raw.startswith("G"):
                     continue
@@ -181,10 +187,10 @@ def _load_greek(cur):
                 except ValueError:
                     continue
 
-                rows.append((book_name, ch, v, pos, strongs))
+                rows.append((book_name, ch, v, pos, strongs, grammar_raw))
 
     cur.executemany(
-        "INSERT OR IGNORE INTO verse_words (book, chapter, verse, word_position, strongs_number) VALUES (?,?,?,?,?)",
+        "INSERT OR IGNORE INTO verse_words (book, chapter, verse, word_position, strongs_number, grammar) VALUES (?,?,?,?,?,?)",
         rows,
     )
     print(f"  Greek: loaded {len(rows):,} word mappings.")

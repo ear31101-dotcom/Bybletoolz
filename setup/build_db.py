@@ -41,6 +41,7 @@ def create_tables(cur):
             word_position   INTEGER NOT NULL,
             english_word    TEXT,
             strongs_number  TEXT,
+            grammar         TEXT,
             PRIMARY KEY (book, chapter, verse, word_position)
         );
 
