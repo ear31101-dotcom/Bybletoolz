@@ -117,6 +117,17 @@ byble Gen Lex H7225           Definition + all occurrences of H7225 in Genesis
 
 The output leads with the full lexicon entry (gloss, root, BDB/Thayer's definition), followed by an occurrence table — verse reference and full KJV text — for every verse in the scope containing that word.
 
+#### Transliteration columns
+
+The verse table and entry detail show two transliteration schemes side by side:
+
+| Column | Color | Scheme | Example |
+|---|---|---|---|
+| **Translit.** | cyan | SBL academic (modern standard) | *élenchos* |
+| **Phonetic** | magenta | Strong's original 1890 phonetic | *el'-eng-khos* |
+
+The SBL scheme uses diacritics and is the standard in modern scholarship. The phonetic column matches the pronunciation guide found in traditional Strong's concordances and older reference works such as the *Concise Dictionary of the Words in the Greek Testament and the Hebrew Bible* (CDWGTHB). Both are drawn from public-domain sources and stored locally.
+
 > **Tip:** Use Strong's numbers when an English word lookup returns an unexpected result.
 > Hebrew numbers use the `H` prefix (H1–H8674). Greek numbers use the `G` prefix (G1–G5624).
 > Old Testament verses search Hebrew entries first. New Testament verses search Greek entries first.
@@ -441,8 +452,9 @@ All data is public domain or openly licensed.
 |---|---|---|
 | Bible text — KJV | [aruljohn/Bible-kjv](https://github.com/aruljohn/Bible-kjv) | Public Domain |
 | Bible text — ASV, BSB, YLT, BBE | [scrollmapper/bible_databases](https://github.com/scrollmapper/bible_databases) | Public Domain / CC BY |
-| Hebrew lexicon (base) | [openscriptures/strongs](https://github.com/openscriptures/strongs) | Public Domain |
+| Hebrew lexicon (base + phonetic) | [openscriptures/strongs](https://github.com/openscriptures/strongs) | Public Domain |
 | Greek lexicon (base) | [openscriptures/strongs](https://github.com/openscriptures/strongs) | Public Domain |
+| Greek phonetic pronunciation | [morphgnt/strongs-dictionary-xml](https://github.com/morphgnt/strongs-dictionary-xml) | CC0 (Public Domain) |
 | Hebrew definitions (BDB) | [STEPBible TBESH](https://github.com/STEPBible/STEPBible-Data) — Brown-Driver-Briggs tradition | CC BY 4.0 |
 | Greek definitions (Thayer's) | [STEPBible TBESG](https://github.com/STEPBible/STEPBible-Data) — Abbott-Smith / Thayer's tradition | CC BY 4.0 |
 | Hebrew word tagging | [openscriptures/morphhb](https://github.com/openscriptures/morphhb) | CC BY 4.0 |
