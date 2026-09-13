@@ -188,4 +188,24 @@ def _load_greek(cur):
         rows,
     )
     print(f"  Greek: loaded {len(rows):,} word mappings.")
+
+    # ── Known tagging corrections ─────────────────────────────────────────────
+    # These fix upstream errors in the STEPBible TAGNT source where a Strong's
+    # number is out of range (Greek max G5624) or clearly misassigned.
+    # Format: (book, chapter, verse, word_position, wrong_number, correct_number)
+    corrections = [
+        # 2 Tim 3:16 "reproof" — G6031 does not exist; correct is G1650 (ἔλεγχος)
+        ("2 Timothy", 3, 16, 8, "G6031", "G1650"),
+    ]
+    fixed = 0
+    for book, ch, v, pos, wrong, correct in corrections:
+        cur.execute(
+            "UPDATE verse_words SET strongs_number=? WHERE book=? AND chapter=? AND verse=? AND word_position=? AND strongs_number=?",
+            (correct, book, ch, v, pos, wrong),
+        )
+        if cur.rowcount:
+            fixed += 1
+    if fixed:
+        print(f"  Applied {fixed} tagging correction(s).")
+
     return len(rows)
