@@ -8,6 +8,14 @@ from rich.text import Text
 console = Console()
 
 
+def _migrate(cur):
+    """Add pronunciation column if the DB predates it."""
+    cur.execute("PRAGMA table_info(strongs)")
+    cols = {row[1] for row in cur.fetchall()}
+    if "pronunciation" not in cols:
+        cur.execute("ALTER TABLE strongs ADD COLUMN pronunciation TEXT DEFAULT ''")
+
+
 def _has_custom_lexicon(cur):
     cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='custom_lexicon'")
     return cur.fetchone() is not None
@@ -26,6 +34,7 @@ def _custom_lookup(cur, number):
 def display(parsed, db_path):
     con = sqlite3.connect(db_path)
     cur = con.cursor()
+    _migrate(cur)
 
     book        = parsed["book"]
     chapter     = parsed["chapter"]
@@ -94,7 +103,7 @@ def _show_scoped_strongs(cur, word, book, chapter):
     row = _custom_lookup(cur, number) if _has_custom_lexicon(cur) else None
     if not row:
         cur.execute(
-            "SELECT number, language, word, transliteration, gloss, definition, root, rich_gloss, rich_definition "
+            "SELECT number, language, word, transliteration, gloss, definition, root, rich_gloss, rich_definition, pronunciation "
             "FROM strongs WHERE number=?",
             (number,),
         )
@@ -182,7 +191,7 @@ def _show_word(cur, word, ref, book=""):
         row = _custom_lookup(cur, number) if _has_custom_lexicon(cur) else None
         if not row:
             cur.execute(
-                "SELECT number, language, word, transliteration, gloss, definition, root, rich_gloss, rich_definition FROM strongs WHERE number=?",
+                "SELECT number, language, word, transliteration, gloss, definition, root, rich_gloss, rich_definition, pronunciation FROM strongs WHERE number=?",
                 (number,),
             )
             row = cur.fetchone()
@@ -212,7 +221,7 @@ def _show_word(cur, word, ref, book=""):
         # Get all Strong's entries for this verse, search gloss within that candidate set
         cur.execute(
             """
-            SELECT s.number, s.language, s.word, s.transliteration, s.gloss, s.definition, s.root, s.rich_gloss, s.rich_definition
+            SELECT s.number, s.language, s.word, s.transliteration, s.gloss, s.definition, s.root, s.rich_gloss, s.rich_definition, s.pronunciation
             FROM verse_words vw
             JOIN strongs s ON s.number = vw.strongs_number
             WHERE vw.book=? AND vw.chapter=? AND vw.verse=?
@@ -228,7 +237,7 @@ def _show_word(cur, word, ref, book=""):
         if _has_custom_lexicon(cur):
             for stem in stems:
                 cur.execute(
-                    "SELECT number, language, word, transliteration, gloss, definition, root, NULL, NULL "
+                    "SELECT number, language, word, transliteration, gloss, definition, root, NULL, NULL, '' "
                     "FROM custom_lexicon WHERE LOWER(gloss) LIKE ? LIMIT 1",
                     (f"%{stem}%",),
                 )
@@ -254,7 +263,7 @@ def _show_word(cur, word, ref, book=""):
 def _show_all_words(cur, book, chapter, verse, ref):
     cur.execute(
         """
-        SELECT vw.word_position, s.number, s.language, s.word, s.transliteration, s.gloss, s.root, s.rich_gloss
+        SELECT vw.word_position, s.number, s.language, s.word, s.transliteration, s.pronunciation, s.gloss, s.root, s.rich_gloss
         FROM verse_words vw
         JOIN strongs s ON s.number = vw.strongs_number
         WHERE vw.book=? AND vw.chapter=? AND vw.verse=?
@@ -268,25 +277,33 @@ def _show_all_words(cur, book, chapter, verse, ref):
         console.print("[yellow]No lexicon data mapped for this verse yet.[/yellow]")
         return
 
+    # Show pronunciation column only when at least one entry has it
+    has_pron = any(row[5] for row in rows)
+
     table = Table(show_header=True, header_style="bold dim", box=None, padding=(0, 2), expand=False)
     table.add_column("#",        style="dim",    justify="right", min_width=2)
     table.add_column("Strong's", style="yellow", min_width=7)
     table.add_column("Lang",     style="dim",    min_width=6)
     table.add_column("Original", style="bold",   min_width=8)
-    table.add_column("Translit.",style="cyan",   min_width=8)
+    table.add_column("Translit.",style="cyan",   min_width=10)
+    if has_pron:
+        table.add_column("Phonetic", style="magenta", min_width=10)
     table.add_column("Gloss",    style="green")
 
-    for pos, num, lang, orig, translit, gloss, root, rich_gloss in rows:
+    for pos, num, lang, orig, translit, pron, gloss, root, rich_gloss in rows:
         display_gloss = rich_gloss or gloss
         short_gloss = (display_gloss or "").split(";")[0].strip()
-        table.add_row(
+        row_data = [
             str(pos + 1),
             num or "",
             lang or "",
             orig or "",
             translit or "",
-            short_gloss,
-        )
+        ]
+        if has_pron:
+            row_data.append(pron or "")
+        row_data.append(short_gloss)
+        table.add_row(*row_data)
 
     console.print(table)
 
@@ -328,18 +345,17 @@ def _gloss_search(cur, stems, language):
         # Order: exact word boundary match first, then shorter glosses (more specific)
         lang_clause = "AND language=?" if language else ""
         params_boundary = [f"% {stem} %", f"% {stem},%", f"% {stem};%", stem + " %"]
-        params_boundary = [p for p in params_boundary]  # keep all
 
         if language:
             cur.execute(
-                f"SELECT number, language, word, transliteration, gloss, definition, root, rich_gloss, rich_definition FROM strongs "
+                f"SELECT number, language, word, transliteration, gloss, definition, root, rich_gloss, rich_definition, pronunciation FROM strongs "
                 f"WHERE (LOWER(gloss) LIKE ? OR LOWER(gloss) LIKE ? OR LOWER(gloss) LIKE ? OR LOWER(gloss) LIKE ?) "
                 f"{lang_clause} ORDER BY LENGTH(gloss) LIMIT 1",
                 (*params_boundary, language),
             )
         else:
             cur.execute(
-                f"SELECT number, language, word, transliteration, gloss, definition, root, rich_gloss, rich_definition FROM strongs "
+                f"SELECT number, language, word, transliteration, gloss, definition, root, rich_gloss, rich_definition, pronunciation FROM strongs "
                 f"WHERE (LOWER(gloss) LIKE ? OR LOWER(gloss) LIKE ? OR LOWER(gloss) LIKE ? OR LOWER(gloss) LIKE ?) "
                 f"ORDER BY LENGTH(gloss) LIMIT 1",
                 tuple(params_boundary),
@@ -351,12 +367,18 @@ def _gloss_search(cur, stems, language):
 
 
 def _render_entry(row):
-    number, language, word, translit, gloss, definition, root, rich_gloss, rich_definition = row
+    number, language, word, translit, gloss, definition, root, rich_gloss, rich_definition, *extra = row
+    pron = extra[0] if extra else ""
 
     display_gloss = rich_gloss or gloss
     display_def   = rich_definition or definition
 
-    console.print(f"  [yellow]{number}[/yellow]  [bold]{word}[/bold]  [cyan]{translit}[/cyan]  [dim]({language})[/dim]")
+    # Build the header line: number  word  SBL-translit  (phonetic)  (language)
+    header = f"  [yellow]{number}[/yellow]  [bold]{word}[/bold]  [cyan]{translit}[/cyan]"
+    if pron:
+        header += f"  [magenta]({pron})[/magenta]"
+    header += f"  [dim]({language})[/dim]"
+    console.print(header)
     console.print()
     if display_gloss:
         console.print(f"  [green]Gloss:[/green]  {display_gloss}")

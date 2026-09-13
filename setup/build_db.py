@@ -28,6 +28,7 @@ def create_tables(cur):
             language        TEXT,
             word            TEXT,
             transliteration TEXT,
+            pronunciation   TEXT,
             gloss           TEXT,
             definition      TEXT,
             root            TEXT
