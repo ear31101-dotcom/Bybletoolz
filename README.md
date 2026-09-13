@@ -7,7 +7,7 @@ A local terminal-based Bible study tool. Stores the full Bible text, Strong's He
 | Mode  | Command example          | What it does                                          |
 |-------|--------------------------|-------------------------------------------------------|
 | **Passage** | `byble Gen 1:1`      | Display a verse, verse range, or full chapter         |
-| **Lex**     | `byble Gen 1:1 Lex`  | Look up original-language words via Strong's numbers; shows both SBL and Strong's original phonetic transliteration  |
+| **Lex**     | `byble Gen 1:1 Lex`  | Look up original-language words with Strong's numbers, SBL + phonetic transliteration, and decoded morphological form (case, gender, tense, voice, Hebrew verbal stem, etc.)  |
 | **Con**     | `byble Gen 1:1 Con bara` | Trace a Hebrew/Greek root across the Bible        |
 | **Cross**   | `byble Gen 1:1 Cross` | Show cross-references linked to a verse              |
 | **Exeg**    | `byble Gen 1:1 Exeg` | Display imported commentary for a verse, chapter, or book |
