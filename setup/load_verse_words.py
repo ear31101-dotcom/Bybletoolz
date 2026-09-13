@@ -91,7 +91,7 @@ def _parse_lemma(raw):
     for part in raw.replace("/", " ").split():
         part = part.strip("abcdefABCDEF")
         if part.isdigit():
-            return f"H{int(part):04d}"
+            return f"H{int(part)}"
     return None
 
 
