@@ -71,9 +71,35 @@ Two transliteration schemes are shown side by side:
 | **Translit.** (cyan) | SBL academic | `transliteration` column — from openscriptures JS |
 | **Phonetic** (magenta) | Strong's original 1890 phonetic | `pronunciation` column — from morphgnt XML (CC0) |
 
-The `pronunciation` column is added by migration at runtime if the DB predates it (`_migrate()`).
+A **Form** column (blue) shows the decoded morphological form of each word as it appears in context — distinct from the dictionary lemma. Decoding is handled by `grammar.py`.
+
+| Language | Data source | Fields decoded |
+|----------|-------------|----------------|
+| Greek | TAGNT grammar column (`verse_words.grammar`) | POS, case, number, gender; tense, voice, mood, person for verbs |
+| Hebrew | morphhb morph attribute (`verse_words.grammar`) | POS, verbal stem (Qal/Niphal/Piel/Hiphil…), aspect, person, gender, number, state |
+
+Both `pronunciation` and `grammar` columns are added by migration at runtime if the DB predates them (`_migrate()`). For existing DBs, run `setup/load_grammar.py` to populate grammar tags without a full rebuild.
 
 **Key tables:** `verse_words`, `strongs`, `verses`
+
+---
+
+## `grammar.py` — Morphology Decoder
+
+Decodes raw grammar tags from two source formats into human-readable strings for display in `lex.py`.
+
+**Greek** — Robinson's morphology (TAGNT):
+- Nouns/adjectives: `N-NSM` → `Noun · Nom · Sg · Masc`
+- Finite verbs: `V-AAI-3S` → `Verb · Aor · Act · Ind · 3rd Sg`
+- Participles: `V-PAP-NSM` → `Verb · Pres · Act · Ptcp · Nom · Sg · Masc`
+- Infinitives: `V-AAN` → `Verb · Aor · Act · Inf`
+
+**Hebrew** — OSIS morph (morphhb):
+- Nouns: `HNcmpa` → `Noun · Masc · Pl · Abs`
+- Verbs: `HVqp3ms` → `Verb · Qal · Pf · 3rd · Masc · Sg`
+- Compound tags (`HR/Ncfsa`, `HVqrmsc/Sp1cs`) are resolved by selecting the most lexically rich segment (verb > noun > adjective > prefix/suffix)
+
+**Public entry point:** `decode(tag, language) → str`
 
 ---
 
@@ -143,8 +169,8 @@ Re-importing a source with the same name deletes the old notes first before inse
 | Table | Description |
 |-------|-------------|
 | `verses` | Full Bible text across all translations |
-| `verse_words` | Word-level tagging with Strong's numbers |
 | `strongs` | Strong's Hebrew and Greek lexicon entries; `transliteration` = SBL, `pronunciation` = Strong's original phonetic |
+| `verse_words` | Word-level tagging; `strongs_number` links to lexicon, `grammar` holds raw morph tag decoded by `grammar.py` |
 | `cross_references` | 430,000+ verse cross-reference pairs |
 | `commentary` | Imported exegetical notes — verse, book intro, and article rows |
 | `commentary_sources` | Metadata and book coverage per imported source |

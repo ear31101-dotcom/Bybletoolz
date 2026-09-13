@@ -128,6 +128,38 @@ The verse table and entry detail show two transliteration schemes side by side:
 
 The SBL scheme uses diacritics and is the standard in modern scholarship. The phonetic column matches the pronunciation guide found in traditional Strong's concordances and older reference works such as the *Concise Dictionary of the Words in the Greek Testament and the Hebrew Bible* (CDWGTHB). Both are drawn from public-domain sources and stored locally.
 
+#### Grammatical form column
+
+The verse table and entry detail also show a **Form** column (blue) with the decoded morphological form of each word as it appears in that specific verse context — not just the dictionary lemma.
+
+**Greek** form codes decoded (from TAGNT):
+
+| Category | Fields shown | Example |
+|---|---|---|
+| Noun / Article | Part of speech · Case · Number · Gender | `Noun · Acc · Sg · Masc` |
+| Adjective | Part of speech · Case · Number · Gender | `Adj · Nom · Pl · Fem` |
+| Verb (finite) | Verb · Tense · Voice · Mood · Person Number | `Verb · Aor · Act · Ind · 3rd Sg` |
+| Verb (participle) | Verb · Tense · Voice · Ptcp · Case · Number · Gender | `Verb · Pres · Act · Ptcp · Dat · Pl · Masc` |
+| Verb (infinitive) | Verb · Tense · Voice · Inf | `Verb · Aor · Act · Inf` |
+
+Greek tense/aspect terms: **Pres** (present/ongoing), **Aor** (aorist/point-in-time), **Pf** (perfect/completed with present result), **Impf** (imperfect/ongoing past), **Fut** (future), **Plpf** (pluperfect).
+Greek voice terms: **Act** (active), **Mid** (middle), **Pass** (passive), **Dep** (deponent).
+Greek mood terms: **Ind** (indicative/statement), **Subj** (subjunctive/possibility), **Imp** (imperative/command), **Opt** (optative/wish).
+
+**Hebrew** form codes decoded (from morphhb):
+
+| Category | Fields shown | Example |
+|---|---|---|
+| Noun | Noun · Gender · Number · State | `Noun · Masc · Pl · Abs` |
+| Proper noun | Proper | `Proper` |
+| Adjective | Adj · Gender · Number · State | `Adj · Fem · Sg · Abs` |
+| Verb | Verb · Stem · Aspect · Person · Gender · Number | `Verb · Qal · Pf · 3rd · Masc · Sg` |
+| Participle | Verb · Stem · Ptcp (· Gender · Number) | `Verb · Qal · Ptcp` |
+
+Hebrew verbal stems: **Qal** (simple active), **Niphal** (simple passive/reflexive), **Piel** (intensive active), **Pual** (intensive passive), **Hiphil** (causative active — *he causes X to happen*), **Hophal** (causative passive), **Hithpael** (reflexive intensive).
+Hebrew aspect terms: **Pf** (perfect/qatal — completed action), **Impf** (imperfect/yiqtol — incomplete/ongoing), **wayyiqtol** (narrative past — the most common OT verb form), **Imp** (imperative), **Ptcp** (participle), **Inf cs** (infinitive construct), **Juss** (jussive).
+Hebrew noun state: **Abs** (absolute), **Cs** (construct — shows possession, e.g. "word of God"), **Det** (determined/emphatic, mainly Aramaic).
+
 > **Tip:** Use Strong's numbers when an English word lookup returns an unexpected result.
 > Hebrew numbers use the `H` prefix (H1–H8674). Greek numbers use the `G` prefix (G1–G5624).
 > Old Testament verses search Hebrew entries first. New Testament verses search Greek entries first.
@@ -457,8 +489,8 @@ All data is public domain or openly licensed.
 | Greek phonetic pronunciation | [morphgnt/strongs-dictionary-xml](https://github.com/morphgnt/strongs-dictionary-xml) | CC0 (Public Domain) |
 | Hebrew definitions (BDB) | [STEPBible TBESH](https://github.com/STEPBible/STEPBible-Data) — Brown-Driver-Briggs tradition | CC BY 4.0 |
 | Greek definitions (Thayer's) | [STEPBible TBESG](https://github.com/STEPBible/STEPBible-Data) — Abbott-Smith / Thayer's tradition | CC BY 4.0 |
-| Hebrew word tagging | [openscriptures/morphhb](https://github.com/openscriptures/morphhb) | CC BY 4.0 |
-| Greek word tagging | [STEPBible/STEPBible-Data](https://github.com/STEPBible/STEPBible-Data) | CC BY 4.0 |
+| Hebrew word tagging + grammar | [openscriptures/morphhb](https://github.com/openscriptures/morphhb) | CC BY 4.0 |
+| Greek word tagging + grammar | [STEPBible/STEPBible-Data](https://github.com/STEPBible/STEPBible-Data) TAGNT | CC BY 4.0 |
 | Cross-references | [scrollmapper/bible_databases](https://github.com/scrollmapper/bible_databases) | Public Domain |
 
 ---
