@@ -31,6 +31,19 @@ def download():
     print("  Done.")
 
 
+_ROMAN_PREFIX = {
+    "I ": "1 ", "II ": "2 ", "III ": "3 ",
+}
+
+
+def _normalize_book(name):
+    """Rewrite Roman-numeral prefixes (I Samuel → 1 Samuel) to match KJV names."""
+    for roman, arabic in _ROMAN_PREFIX.items():
+        if name.startswith(roman):
+            return arabic + name[len(roman):]
+    return name
+
+
 def load(cur):
     total = 0
     for abbrev in TRANSLATIONS:
@@ -44,7 +57,7 @@ def load(cur):
 
         rows = []
         for book in data.get("books", []):
-            book_name = book["name"]
+            book_name = _normalize_book(book["name"])
             for chapter in book.get("chapters", []):
                 ch_num = int(chapter["chapter"])
                 for v in chapter.get("verses", []):
