@@ -62,7 +62,7 @@ def display(parsed, db_path):
         line = Text()
         line.append(f"{verse_num} ", style="bold yellow")
         line.append(text, style="white")
-        console.print(line, soft_wrap=True)
+        console.print(line)
 
     console.print()
     console.rule(style="dim")

@@ -418,7 +418,7 @@ def _render_entry(row, grammar_tag=""):
     if display_def:
         console.print()
         console.print(f"  [green]Definition:[/green]")
-        console.print(f"  {display_def}", soft_wrap=True)
+        console.print(f"  {display_def}")
 
     console.print()
     console.rule(style="dim")

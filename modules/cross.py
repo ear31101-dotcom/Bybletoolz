@@ -94,7 +94,7 @@ def _render_grouped(xref_data, v_start, v_end):
             is_last = i == len(refs) - 1
             prefix = "  └─" if is_last else "  ├─"
             to_ref = f"{to_book} {to_ch}:{to_v}"
-            console.print(f"  [dim]{prefix}[/dim] [yellow]{to_ref:<22}[/yellow] [white]{to_text or '[text unavailable]'}[/white]", soft_wrap=True)
+            console.print(f"  [dim]{prefix}[/dim] [yellow]{to_ref:<22}[/yellow] [white]{to_text or '[text unavailable]'}[/white]")
         console.print()
 
 
@@ -120,7 +120,7 @@ def _render_flat(source_verses, xref_data):
         to_ref = f"{to_book} {to_ch}:{to_v}"
         console.print(f"  [yellow]{to_ref}[/yellow]")
         if to_text:
-            console.print(f"  [white]{to_text}[/white]", soft_wrap=True)
+            console.print(f"  [white]{to_text}[/white]")
         else:
             console.print("  [dim][text unavailable][/dim]")
         console.print()

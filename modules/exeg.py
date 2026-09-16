@@ -103,7 +103,7 @@ def _display_articles(cur, con, source_filter):
     console.rule(f"[bold cyan]{chosen_title}[/bold cyan]", style="dim")
     console.print(f"  [dim]{chosen_source}[/dim]")
     console.print()
-    console.print(f"  {full_text}", soft_wrap=True)
+    console.print(f"  {full_text}")
     console.print()
     console.rule(style="dim")
     console.print()
@@ -277,7 +277,7 @@ def display(parsed, db_path):
             for source_name, *_, text in rows:
                 console.rule(f"[bold green]{source_name}[/bold green]", style="dim green")
                 console.print()
-                console.print(f"  {text}", soft_wrap=True)
+                console.print(f"  {text}")
                 console.print()
         return
 
@@ -298,7 +298,7 @@ def display(parsed, db_path):
                 else:
                     console.print(f"  [bold green]{source_name}[/bold green]")
                 console.print()
-                console.print(f"  {text}", soft_wrap=True)
+                console.print(f"  {text}")
                 console.print()
     else:
         # group by source_name (verse/range scope)
@@ -316,7 +316,7 @@ def display(parsed, db_path):
                 show_label = (v_start != v_end) or is_range
                 if show_label:
                     console.print(f"  [dim]{_range_label(ch_s, vs, ch_e, ve)}:[/dim]")
-                console.print(f"  {text}", soft_wrap=True)
+                console.print(f"  {text}")
                 console.print()
 
         if silent_sources and not source_filter:
