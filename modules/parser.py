@@ -103,7 +103,7 @@ def parse_input(args):
         result["error"] = "No input provided. Example: byble John 3:16"
         return result
 
-    # --- check for mode-first syntax: byble Con H7225  OR  byble Exeg ---
+    # --- check for mode-first syntax: byble Con H7225  OR  byble Com ---
     if tokens[0].lower() in MODES:
         for token in tokens:
             lower = token.lower()
@@ -169,7 +169,7 @@ def parse_input(args):
                 "Cross mode requires a verse reference. "
                 "Example: byble Gen 1:1 Cross"
             )
-        # book-only Exeg is valid — shows book introduction
+        # book-only Com is valid — shows book introduction
         elif result["mode"] is None and result["chapter"] is None:
             result["error"] = "Missing chapter or chapter:verse. Example: byble Gen 1  or  byble Gen 1:1"
 

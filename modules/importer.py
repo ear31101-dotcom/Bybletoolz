@@ -8,7 +8,7 @@ Supports:
 Usage via study.py:
   byble import xref myfile.csv "My Source"
   byble import lex  myfile.tsv "My Lexicon"
-  byble import exeg myfile.cmtx "My Commentary"
+  byble import com myfile.cmtx "My Commentary"
   byble import list
   byble import remove "My Source"
 """

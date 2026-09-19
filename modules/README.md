@@ -27,7 +27,7 @@ Parses raw CLI tokens into a structured dict:
     "chapter":     int | None,
     "verse_start": int | None,
     "verse_end":   int | None,
-    "mode":        str | None,   # "lex" | "con" | "cross" | "exeg" | None
+    "mode":        str | None,   # "lex" | "con" | "cross" | "com" | None
     "word":        str | None,   # Strong's number or English word
     "cross_style": str,          # "flat" | "grp"
     "translation": str,          # "KJV" | "ASV" | "BSB" | "YLT" | "BBE"
@@ -39,12 +39,12 @@ Supports six reference scopes:
 
 | Input | Scope |
 |-------|-------|
-| `byble Gen Exeg` | Book only |
-| `byble Gen 1 Exeg` | Chapter only |
+| `byble Gen Com` | Book only |
+| `byble Gen 1 Com` | Chapter only |
 | `byble Gen 1:1 Lex` | Single verse |
 | `byble Gen 1:1-5 Con` | Verse range |
 | `byble Con H7225` | Mode-first, no reference (full Bible) |
-| `byble Exeg` | Mode-only, no book (article browser) |
+| `byble Com` | Mode-only, no book (article browser) |
 
 ---
 
@@ -121,15 +121,15 @@ Displays thematically and textually linked passages for a verse or range. Suppor
 
 ---
 
-## `exeg.py` — Exegesis / Commentary
+## `com.py` — Commentary
 
 Displays imported commentary notes matched to the requested scope. Four scope modes:
 
 | Scope | Query logic |
 |-------|-------------|
-| No book (`byble Exeg`) | Lists all standalone articles across sources; user selects one to read |
-| Book (`byble Gen Exeg`) | Fetches notes stored at `chapter=0, verse=0` (book introductions) |
-| Chapter (`byble Gen 1 Exeg`) | Fetches notes where `chapter <= target <= chapter_end` |
+| No book (`byble Com`) | Lists all standalone articles across sources; user selects one to read |
+| Book (`byble Gen Com`) | Fetches notes stored at `chapter=0, verse=0` (book introductions) |
+| Chapter (`byble Gen 1 Com`) | Fetches notes where `chapter <= target <= chapter_end` |
 | Verse/range | Fetches notes overlapping `[v_start, v_end]` using `(chapter * 1000 + verse)` arithmetic for cross-chapter ranges |
 
 Performs a migration check at runtime to add `verse_end`, `chapter_end`, and `article_title` columns if the database predates them.
@@ -172,7 +172,7 @@ Re-importing a source with the same name deletes the old notes first before inse
 | `strongs` | Strong's Hebrew and Greek lexicon entries; `transliteration` = SBL, `pronunciation` = Strong's original phonetic |
 | `verse_words` | Word-level tagging; `strongs_number` links to lexicon, `grammar` holds raw morph tag decoded by `grammar.py` |
 | `cross_references` | 430,000+ verse cross-reference pairs |
-| `commentary` | Imported exegetical notes — verse, book intro, and article rows |
+| `commentary` | Imported commentary notes — verse, book intro, and article rows |
 | `commentary_sources` | Metadata and book coverage per imported source |
 
 ---

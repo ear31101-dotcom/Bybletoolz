@@ -3,7 +3,7 @@
 This guide describes how to structure CSV files for import into Bybletoolz via:
 
 ```
-byble import exeg <file.csv> "Source Name"
+byble import com <file.csv> "Source Name"
 ```
 
 ---
@@ -88,10 +88,10 @@ Consecutive rows sharing the same title are merged into a single article.
 **Browsing articles:**
 
 ```
-byble exeg
+byble com
 ```
 
-Running `byble exeg` with no book displays a numbered list of all articles across all sources. Enter a number to read the full text.
+Running `byble com` with no book displays a numbered list of all articles across all sources. Enter a number to read the full text.
 
 **Example:**
 
@@ -144,7 +144,7 @@ James, 1 Peter, 2 Peter, 1 John, 2 John, 3 John, Jude, Revelation
 Re-importing a source with the same name replaces the previous import entirely. The old notes are deleted before the new ones are inserted.
 
 ```
-byble import exeg "My Commentary.csv" "Source Name"
+byble import com "My Commentary.csv" "Source Name"
 ```
 
 ---
