@@ -69,7 +69,7 @@ BOOK_ALIASES = {
     "rv": "Revelation", "rev": "Revelation", "revelation": "Revelation",
 }
 
-MODES = {"lex", "con", "cross", "exeg"}
+MODES = {"lex", "con", "cross", "com"}
 CROSS_STYLES = {"flat", "grp"}
 TRANSLATIONS = {"kjv", "asv", "bsb", "ylt", "bbe"}
 

@@ -157,7 +157,7 @@ def display(args, db_path):
     elif sub == "remove":
         name = args[1] if len(args) > 1 else None
         _cmd_remove(cur, con, name)
-    elif sub in ("xref", "lex", "exeg"):
+    elif sub in ("xref", "lex", "exeg", "com"):
         path = args[1] if len(args) > 1 else None
         name = args[2] if len(args) > 2 else (os.path.basename(path) if path else "unnamed")
         if not path:
@@ -169,7 +169,7 @@ def display(args, db_path):
                 _import_xref(cur, con, path, name)
             elif sub == "lex":
                 _import_lex(cur, con, path, name)
-            else:
+            else:  # com (or legacy exeg)
                 _import_exeg(cur, con, path, name)
     else:
         _usage()
@@ -183,7 +183,7 @@ def _usage():
     console.print()
     console.print("  [yellow]byble import xref   <file> [\"Source Name\"][/yellow]   Import cross-references (CSV/TSV or e-Sword .refi)")
     console.print("  [yellow]byble import lex    <file> [\"Source Name\"][/yellow]   Import lexicon entries (CSV/TSV or e-Sword .dct)")
-    console.print("  [yellow]byble import exeg   <file> [\"Source Name\"][/yellow]   Import commentary (CSV/TSV or e-Sword .cmtx)")
+    console.print("  [yellow]byble import com    <file> [\"Source Name\"][/yellow]   Import commentary (CSV/TSV or e-Sword .cmtx)")
     console.print("  [yellow]byble import list[/yellow]                            List all imported sources")
     console.print("  [yellow]byble import remove \"Source Name\"[/yellow]            Remove an imported source")
     console.print()

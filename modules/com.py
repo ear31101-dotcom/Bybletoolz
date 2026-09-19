@@ -121,13 +121,13 @@ def display(parsed, db_path):
 
     _migrate(cur, con)
 
-    # ── byble exeg (no book) → article index ─────────────────────────────────
+    # ── byble com (no book) → article index ─────────────────────────────────
     if book is None:
         cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='commentary'")
         if not cur.fetchone():
             console.print()
             console.print("  [yellow]No commentary data imported yet.[/yellow]")
-            console.print("  [dim]Import a source with:  byble import exeg <file> \"Source Name\"[/dim]")
+            console.print("  [dim]Import a source with:  byble import com <file> \"Source Name\"[/dim]")
             console.print()
             con.close()
             return
@@ -152,13 +152,13 @@ def display(parsed, db_path):
     if not cur.fetchone():
         console.print()
         console.print("  [yellow]No commentary data imported yet.[/yellow]")
-        console.print("  [dim]Import a source with:  byble import exeg <file.cmtx> \"Source Name\"[/dim]")
+        console.print("  [dim]Import a source with:  byble import com <file.cmtx> \"Source Name\"[/dim]")
         console.print()
         con.close()
         return
 
     console.print()
-    console.rule(f"[bold cyan]{ref}  —  Exegesis[/bold cyan]", style="dim")
+    console.rule(f"[bold cyan]{ref}  —  Commentary[/bold cyan]", style="dim")
     console.print()
 
     if not book_scope:
@@ -254,7 +254,7 @@ def display(parsed, db_path):
         else:
             if not all_sources:
                 console.print("  [yellow]No commentary sources imported yet.[/yellow]")
-                console.print("  [dim]Import a source with:  byble import exeg <file> \"Source Name\"[/dim]")
+                console.print("  [dim]Import a source with:  byble import com <file> \"Source Name\"[/dim]")
             else:
                 for sname, coverage in all_sources:
                     console.print(f"  [dim]{sname} ({coverage}) — no note for {ref}[/dim]")
