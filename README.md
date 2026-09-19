@@ -10,7 +10,7 @@ A local terminal-based Bible study tool. Stores the full Bible text, Strong's He
 | **Lex**     | `byble Gen 1:1 Lex`  | Look up original-language words with Strong's numbers, SBL + phonetic transliteration, and decoded morphological form (case, gender, tense, voice, Hebrew verbal stem, etc.)  |
 | **Con**     | `byble Gen 1:1 Con bara` | Trace a Hebrew/Greek root across the Bible        |
 | **Cross**   | `byble Gen 1:1 Cross` | Show cross-references linked to a verse              |
-| **Exeg**    | `byble Gen 1:1 Exeg` | Display imported commentary for a verse, chapter, or book |
+| **Com**    | `byble Gen 1:1 Com` | Display imported commentary for a verse, chapter, or book |
 
 ## Setup
 
@@ -42,12 +42,12 @@ Five public-domain translations are included: `KJV`, `ASV`, `BSB`, `YLT`, `BBE`
 byble John 3:16 YLT
 ```
 
-## Importing Commentary (Exeg)
+## Importing Commentary (Com)
 
 Import any CSV or XLSX commentary source:
 
 ```bash
-byble import exeg "Import Info/Commentary Library (gitignore)/my_commentary.csv" "Source Name"
+byble import com "Import Info/Commentary Library (gitignore)/my_commentary.csv" "Source Name"
 byble import list
 ```
 

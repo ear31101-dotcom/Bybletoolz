@@ -2,7 +2,7 @@
 
 Bybletoolz is a local Bible study tool for the terminal. It stores the full Bible text in five public-domain translations, Strong's Hebrew and Greek lexicons enriched with Brown-Driver-Briggs and Thayer's definitions, morphological word tagging, and 430,000+ cross-references in a single local SQLite database. No internet connection is needed after the initial setup — all data stays on your machine.
 
-Four study modes are available: **Lex** looks up original-language word meanings via Strong's numbering; **Con** traces a word across the entire Bible by its Hebrew or Greek root; **Cross** surfaces thematically and textually linked passages; and **Exeg** displays verse-by-verse commentary from sources you import. An import system supports bringing in custom cross-references, lexicon entries, and commentary from CSV/TSV files or e-Sword SQLite modules — including commercial resources such as BDAG, Zodhiates, or academic Bible commentaries in structured CSV format.
+Four study modes are available: **Lex** looks up original-language word meanings via Strong's numbering; **Con** traces a word across the entire Bible by its Hebrew or Greek root; **Cross** surfaces thematically and textually linked passages; and **Com** displays verse-by-verse commentary from sources you import. An import system supports bringing in custom cross-references, lexicon entries, and commentary from CSV/TSV files or e-Sword SQLite modules — including commercial resources such as BDAG, Zodhiates, or academic Bible commentaries in structured CSV format.
 
 ---
 
@@ -50,7 +50,7 @@ byble <Book> <Chapter>:<Verse> [Translation] [Mode] [Option]
 - **Book** — full name or abbreviation (see Book Abbreviations below)
 - **Chapter:Verse** — e.g. `1:1` or `1:5-12` for a range
 - **Translation** — `KJV`, `ASV`, `BSB`, `YLT`, or `BBE` (default: `KJV`)
-- **Mode** — `Lex`, `Con`, `Cross`, or `Exeg` (omit to display passage only)
+- **Mode** — `Lex`, `Con`, `Cross`, or `Com` (omit to display passage only)
 - **Option** — depends on mode (see below)
 
 ---
@@ -226,39 +226,39 @@ byble Gen 1:1-2 Cross grp
 
 ---
 
-### Exeg — Exegesis Mode
+### Com — Commentary Mode
 
 Displays verse-by-verse commentary from imported scholarly sources. No commentary is bundled by default — see **Importing Custom Data** below to add sources.
 
 **Show book introduction** — displays the imported book-level introduction or overview for that book:
 ```bash
-byble Gen Exeg
-byble Isa Exeg
+byble Gen Com
+byble Isa Com
 ```
 
 **Show all imported commentaries for a verse:**
 ```bash
-byble Gen 1:1 Exeg
-byble Rom 8:28-30 Exeg
+byble Gen 1:1 Com
+byble Rom 8:28-30 Com
 ```
 
 **Show all commentary for an entire chapter** — displays the full chapter text, then notes grouped by verse:
 ```bash
-byble Gen 1 Exeg
-byble Rom 8 Exeg
+byble Gen 1 Com
+byble Rom 8 Com
 ```
 
 **Filter to a specific source:**
 ```bash
-byble Gen 1:1 Exeg "Matthew Henry"
-byble Gen 1 Exeg "SDA Bible Commentary"
+byble Gen 1:1 Com "Matthew Henry"
+byble Gen 1 Com "SDA Bible Commentary"
 ```
 
 At verse or range scope, output is grouped by source with verse labels. At chapter scope, output is grouped by verse with the source name shown under each verse — useful for reading through a chapter's commentary in canonical order.
 
-**Browse standalone articles** — some imported sources include thematic articles not anchored to a specific verse (e.g. introductions, topical essays, chronology charts). Run `byble exeg` with no book to see a numbered list of all articles across all sources:
+**Browse standalone articles** — some imported sources include thematic articles not anchored to a specific verse (e.g. introductions, topical essays, chronology charts). Run `byble com` with no book to see a numbered list of all articles across all sources:
 ```bash
-byble exeg
+byble com
 ```
 You are shown a numbered index of article titles and their sources. Enter a number to read the full text. Articles are stored in the Advanced Structured CSV format using `book=Article` and `assignment_source=article` — see the import guide for details.
 
@@ -360,12 +360,12 @@ You can supplement the built-in data with your own cross-references, lexicon ent
 ```
 byble import xref  <file> ["Source Name"]   Import cross-references
 byble import lex   <file> ["Source Name"]   Import lexicon entries
-byble import exeg  <file> ["Source Name"]   Import commentary for Exeg mode
+byble import com  <file> ["Source Name"]   Import commentary for Com mode
 byble import list                           List all imported sources with coverage
 byble import remove "Source Name"           Remove an imported source
 ```
 
-Custom data is stored separately from built-in data and is always merged at query time. Custom lexicon entries take priority over built-in Strong's entries for the same Strong's number. Custom cross-references are deduplicated against the built-in set. Multiple commentary sources can be imported simultaneously and all appear in Exeg output.
+Custom data is stored separately from built-in data and is always merged at query time. Custom lexicon entries take priority over built-in Strong's entries for the same Strong's number. Custom cross-references are deduplicated against the built-in set. Multiple commentary sources can be imported simultaneously and all appear in Com output.
 
 ### Coverage tracking
 
@@ -388,7 +388,7 @@ Coverage labels:
 - **NT only** — all 27 NT books present
 - **Named books** — up to 5 book names listed; beyond that, summarized as `… (N books)`
 
-When you run `byble ... Exeg`, sources that have no note for the current verse are listed in dim text at the bottom of the output so you can see they were checked — not missing. This is especially useful when working with single-book or partial commentaries:
+When you run `byble ... Com`, sources that have no note for the current verse are listed in dim text at the bottom of the output so you can see they were checked — not missing. This is especially useful when working with single-book or partial commentaries:
 
 ```
   My Romans Notes (Romans) — no note for John 3:16
@@ -445,12 +445,12 @@ For notes that span multiple chapters, use the Advanced Structured layout instea
 
 *Embedded-verse layout* — `section, chapter, text` where each text cell begins with a verse reference (`1`, `1-3`, `16, 17`, etc.). Continuation paragraphs with no leading verse ref are merged into the preceding note. Matches the SDA Bible Commentary export format.
 ```
-byble import exeg  my_commentary.xlsx  "My Commentary"
+byble import com  my_commentary.xlsx  "My Commentary"
 ```
 
 *Advanced Structured layout* — `book, chapter_start, verse_start, chapter_end, verse_end, assignment_source, text`. Used for scholarly commentary exports where each paragraph carries explicit scope metadata. Only rows with `assignment_source` of `explicit_scope`, `carried_scope`, `book_introduction`, or `article` are imported; paragraphs sharing the same scope are merged into a single note. Supports cross-chapter ranges (e.g. `Genesis 1:1–11:26`). Works as both CSV and XLSX.
 ```
-byble import exeg  my_commentary.csv   "My Commentary"
+byble import com  my_commentary.csv   "My Commentary"
 ```
 
 **e-Sword SQLite** — for modules downloaded or purchased through e-Sword (e-sword.net):
@@ -463,8 +463,8 @@ Just point the import command at the file:
 ```
 byble import xref  my_crossrefs.refi    "Treasury of Scripture Knowledge"
 byble import lex   bdag.dct             "BDAG Greek Lexicon"
-byble import exeg  matthew_henry.cmtx   "Matthew Henry"
-byble import exeg  commentary.cmtx      "My Commentary"
+byble import com  matthew_henry.cmtx   "Matthew Henry"
+byble import com  commentary.cmtx      "My Commentary"
 ```
 
 ### Notes
@@ -472,7 +472,7 @@ byble import exeg  commentary.cmtx      "My Commentary"
 - Source names are how you identify and remove imports — choose something descriptive.
 - Removing a source deletes only that source's data; built-in data is never affected.
 - Book names in CSV files must match the full names used by this tool (e.g. `1 Samuel`, `Song of Solomon`).
-- A single-book commentary (e.g. a Romans commentary) imports perfectly — coverage will show `Romans` and Exeg will display its notes only for Romans verses.
+- A single-book commentary (e.g. a Romans commentary) imports perfectly — coverage will show `Romans` and Com will display its notes only for Romans verses.
 
 ---
 
@@ -530,15 +530,15 @@ Con full Bible    byble Con H7225
 Cross flat        byble Gen 1:1-2 Cross
 Cross grouped     byble Gen 1:1-2 Cross grp
 
-Exeg book intro   byble Gen Exeg
-Exeg verse        byble Gen 1:1 Exeg
-Exeg chapter      byble Gen 1 Exeg
-Exeg one source   byble Gen 1:1 Exeg "Matthew Henry"
-Exeg articles     byble exeg
+Com book intro   byble Gen Com
+Com verse        byble Gen 1:1 Com
+Com chapter      byble Gen 1 Com
+Com one source   byble Gen 1:1 Com "Matthew Henry"
+Com articles     byble com
 
 Import xref       byble import xref  file.csv   "Source Name"
 Import lexicon    byble import lex   file.csv   "Source Name"
-Import commentary byble import exeg  file.cmtx  "Source Name"
+Import commentary byble import com  file.cmtx  "Source Name"
 List imports      byble import list
 Remove import     byble import remove "Source Name"
 ```
