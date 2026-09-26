@@ -222,6 +222,12 @@ byble Gen 1:1-2 Cross flat
 byble Gen 1:1-2 Cross grp
 ```
 
+**Choose translation** — verse text for the source passage and all cross-references is shown in the requested translation (default: KJV):
+```bash
+byble Gen 1:1 Cross BSB
+byble Gen 1:1 Cross YLT grp
+```
+
 > Cross-reference data comes from the scrollmapper database (340,000+ links).
 
 ---
@@ -553,6 +559,7 @@ Con full Bible    byble Con H7225
 
 Cross flat        byble Gen 1:1-2 Cross
 Cross grouped     byble Gen 1:1-2 Cross grp
+Cross (BSB)       byble Gen 1:1 Cross BSB
 
 Com book intro   byble Gen Com
 Com verse        byble Gen 1:1 Com
