@@ -16,10 +16,7 @@ def run(display_fn, *args):
     """
 
     def render():
-        # Move cursor to top-left and clear from there rather than erasing
-        # scroll-back history — keeps prior output accessible on scroll-up.
-        sys.stdout.write("\033[H\033[J")
-        sys.stdout.flush()
+        os.system("clear")
         display_fn(*args)
 
     render()
