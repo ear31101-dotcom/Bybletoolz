@@ -174,9 +174,9 @@ def _show_scoped_strongs(cur, word, book, chapter):
     console.print()
 
     from rich.table import Table
-    table = Table(show_header=False, box=None, padding=(0, 2), expand=False)
+    table = Table(show_header=False, box=None, padding=(0, 2), expand=True)
     table.add_column("Ref",  style="yellow", min_width=20)
-    table.add_column("Text", style="white")
+    table.add_column("Text", style="white", ratio=1)
 
     for ch_or_ref, verse_num, text in occurrences:
         if book and not chapter:
@@ -306,7 +306,7 @@ def _show_all_words(cur, book, chapter, verse, ref):
     has_pron = any(r[5] for r in decoded)
     has_gram = any(r[8] for r in decoded)
 
-    table = Table(show_header=True, header_style="bold dim", box=None, padding=(0, 2), expand=False)
+    table = Table(show_header=True, header_style="bold dim", box=None, padding=(0, 2), expand=True)
     table.add_column("#",        style="dim",     justify="right", min_width=2)
     table.add_column("Strong's", style="yellow",  min_width=7)
     table.add_column("Lang",     style="dim",     min_width=6)
@@ -316,7 +316,7 @@ def _show_all_words(cur, book, chapter, verse, ref):
         table.add_column("Phonetic",  style="magenta", min_width=10)
     if has_gram:
         table.add_column("Form",      style="blue",    min_width=16)
-    table.add_column("Gloss",    style="green")
+    table.add_column("Gloss",    style="green", ratio=1)
 
     for pos, num, lang, orig, translit, pron, gloss, rich_gloss, form in decoded:
         display_gloss = rich_gloss or gloss
