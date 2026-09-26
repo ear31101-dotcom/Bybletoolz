@@ -24,6 +24,10 @@ def run(display_fn, *args):
 
     render()
 
+    # Only hold open when stdin is an interactive terminal.
+    if not sys.stdin.isatty():
+        return
+
     # Redraw whenever the terminal is resized.
     def _on_resize(signum, frame):
         render()
@@ -41,6 +45,5 @@ def run(display_fn, *args):
     finally:
         termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
         signal.signal(signal.SIGWINCH, old_sigwinch)
-        # Move to a fresh line after the held output.
         sys.stdout.write("\n")
         sys.stdout.flush()
