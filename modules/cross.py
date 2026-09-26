@@ -13,18 +13,19 @@ def display(parsed, db_path):
     con = sqlite3.connect(db_path)
     cur = con.cursor()
 
-    book = parsed["book"]
-    chapter = parsed["chapter"]
-    v_start = parsed["verse_start"]
-    v_end = parsed["verse_end"] or v_start
-    style = parsed["cross_style"]  # "flat" or "grp"
+    book        = parsed["book"]
+    chapter     = parsed["chapter"]
+    v_start     = parsed["verse_start"]
+    v_end       = parsed["verse_end"] or v_start
+    style       = parsed["cross_style"]  # "flat" or "grp"
+    translation = parsed.get("translation") or "KJV"
 
     ref = f"{book} {chapter}:{v_start}" if v_start == v_end else f"{book} {chapter}:{v_start}-{v_end}"
 
-    # fetch source verses
+    # fetch source verses in the requested translation
     cur.execute(
-        "SELECT verse, text FROM verses WHERE book=? AND chapter=? AND verse BETWEEN ? AND ? ORDER BY verse",
-        (book, chapter, v_start, v_end),
+        "SELECT verse, text FROM verses WHERE book=? AND chapter=? AND verse BETWEEN ? AND ? AND translation=? ORDER BY verse",
+        (book, chapter, v_start, v_end, translation),
     )
     source_verses = cur.fetchall()
     if not source_verses:
@@ -33,7 +34,7 @@ def display(parsed, db_path):
         return
 
     console.print()
-    console.rule(f"[bold cyan]{ref}  —  Cross-Reference[/bold cyan]", style="dim")
+    console.rule(f"[bold cyan]{ref}  —  Cross-Reference[/bold cyan]  [dim]{translation}[/dim]", style="dim")
     console.print()
 
     # check whether custom_xrefs table exists
@@ -48,10 +49,11 @@ def display(parsed, db_path):
             SELECT x.to_book, x.to_chapter, x.to_verse, v.text
             FROM xrefs x
             LEFT JOIN verses v ON v.book=x.to_book AND v.chapter=x.to_chapter AND v.verse=x.to_verse
+              AND v.translation=?
             WHERE x.from_book=? AND x.from_chapter=? AND x.from_verse=?
             ORDER BY x.to_book, x.to_chapter, x.to_verse
             """,
-            (book, chapter, verse_num),
+            (translation, book, chapter, verse_num),
         )
         refs = cur.fetchall()
 
@@ -61,10 +63,11 @@ def display(parsed, db_path):
                 SELECT cx.to_book, cx.to_chapter, cx.to_verse, v.text
                 FROM custom_xrefs cx
                 LEFT JOIN verses v ON v.book=cx.to_book AND v.chapter=cx.to_chapter AND v.verse=cx.to_verse
+                  AND v.translation=?
                 WHERE cx.from_book=? AND cx.from_chapter=? AND cx.from_verse=?
                 ORDER BY cx.to_book, cx.to_chapter, cx.to_verse
                 """,
-                (book, chapter, verse_num),
+                (translation, book, chapter, verse_num),
             )
             custom = cur.fetchall()
             # merge, deduplicate by (book, chapter, verse)
@@ -78,9 +81,9 @@ def display(parsed, db_path):
     total = sum(len(refs) for _, refs in xref_data.values())
 
     if style == "grp":
-        _render_grouped(xref_data, v_start, v_end)
+        _render_grouped(xref_data, v_start, v_end, translation)
     else:
-        _render_flat(source_verses, xref_data)
+        _render_flat(source_verses, xref_data, translation)
 
     console.print(f"  [green]{total} cross-references[/green]  [dim]across {v_end - v_start + 1} verse(s)[/dim]")
     console.print()
@@ -88,9 +91,9 @@ def display(parsed, db_path):
     console.print()
 
 
-def _render_grouped(xref_data, v_start, v_end):
+def _render_grouped(xref_data, v_start, v_end, translation):
     for verse_num, (verse_text, refs) in xref_data.items():
-        console.print(f"  [bold red]{_book_from_context(xref_data, verse_num)} {verse_num}[/bold red]  [dim]\"{verse_text[:60]}{'…' if len(verse_text) > 60 else ''}\"[/dim]")
+        console.print(f"  [bold red]{verse_num}[/bold red]  [dim]{translation}  \"{verse_text[:60]}{'…' if len(verse_text) > 60 else ''}\"[/dim]")
         if not refs:
             console.print("   [dim]No cross-references found.[/dim]")
         for i, (to_book, to_ch, to_v, to_text) in enumerate(refs):
@@ -101,15 +104,15 @@ def _render_grouped(xref_data, v_start, v_end):
         console.print()
 
 
-def _render_flat(source_verses, xref_data):
-    # print full passage text first
+def _render_flat(source_verses, xref_data, translation):
+    # print full passage text with translation label
     for verse_num, verse_text in source_verses:
-        console.print(f"  [bold yellow]{verse_num}[/bold yellow] [dim]{verse_text}[/dim]")
+        console.print(f"  [bold yellow]{verse_num}[/bold yellow]  [dim]{translation}[/dim]  {verse_text}")
     console.print()
     console.rule(style="dim")
     console.print()
 
-    # collect all refs with tags
+    # collect all refs
     all_refs = []
     for verse_num, (verse_text, refs) in xref_data.items():
         for to_book, to_ch, to_v, to_text in refs:
@@ -121,9 +124,9 @@ def _render_flat(source_verses, xref_data):
 
     for to_book, to_ch, to_v, to_text in all_refs:
         to_ref = f"{to_book} {to_ch}:{to_v}"
-        console.print(f"  [yellow]{to_ref}[/yellow]")
+        console.print(f"  [yellow]{to_ref}[/yellow]  [dim]{translation}[/dim]")
         if to_text:
-            console.print(f"  [white]{to_text}[/white]")
+            console.print(f"  {to_text}")
         else:
             console.print("  [dim][text unavailable][/dim]")
         console.print()
