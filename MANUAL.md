@@ -2,7 +2,7 @@
 
 Bybletoolz is a local Bible study tool for the terminal. It stores the full Bible text in five public-domain translations, Strong's Hebrew and Greek lexicons enriched with Brown-Driver-Briggs and Thayer's definitions, morphological word tagging, and 430,000+ cross-references in a single local SQLite database. No internet connection is needed after the initial setup — all data stays on your machine.
 
-Four study modes are available: **Lex** looks up original-language word meanings via Strong's numbering; **Con** traces a word across the entire Bible by its Hebrew or Greek root; **Cross** surfaces thematically and textually linked passages; and **Com** displays verse-by-verse commentary from sources you import. An import system supports bringing in custom cross-references, lexicon entries, and commentary from CSV/TSV files or e-Sword SQLite modules — including commercial resources such as BDAG, Zodhiates, or academic Bible commentaries in structured CSV format.
+Five study modes are available: **Lex** looks up original-language word meanings via Strong's numbering; **Con** traces a word across the entire Bible by its Hebrew or Greek root; **Cross** surfaces thematically and textually linked passages; **Com** displays verse-by-verse commentary from sources you import; and **Exeg** combines passage text, original language, cross-references, and translation notes in a single exegetical view. An import system supports bringing in custom cross-references, lexicon entries, and commentary from CSV/TSV files or e-Sword SQLite modules — including commercial resources such as BDAG, Zodhiates, or academic Bible commentaries in structured CSV format.
 
 ---
 
@@ -276,6 +276,29 @@ You are shown a numbered index of article titles and their sources. Enter a numb
 
 ---
 
+### Exeg — Exegetical Guide Mode
+
+Combines four lenses in a single view for verse-by-verse study. Requires a verse reference.
+
+```bash
+byble Gen 1:1 Exeg
+byble John 1:1-3 Exeg
+byble Rom 8:28 Exeg
+```
+
+**What it shows:**
+
+1. **Passage** — the verse in all five translations (KJV, ASV, BSB, YLT, BBE). Translations that differ from KJV are shown below it in dim text.
+2. **Original Language** — every tagged word with Strong's number, original script, transliteration, decoded morphological form, and gloss.
+3. **Cross-References** — all linked parallel passages from the built-in cross-reference set.
+4. **Translation Notes** — phrase-by-phrase notes from [unfoldingWord Translation Notes](https://www.unfoldingword.org/) (CC BY-SA 4.0). Each note is keyed to a specific original-language word or phrase (shown in bold) and identifies the linguistic or cultural issue being addressed (e.g. *figs metaphor*, *grammar connect*, *translate unknown*).
+
+Translation notes are downloaded automatically during `setup/build_db.py`. If a verse has no notes in the unfoldingWord dataset, a short message is shown.
+
+**Exeg does not show commentary** — that stays in Com. Use both modes together for depth: `Exeg` for original-language and structural analysis, `Com` for pastoral and scholarly interpretation.
+
+---
+
 ## Book Abbreviations
 
 The tool accepts full book names or common abbreviations. Case is not sensitive.
@@ -492,6 +515,7 @@ All data is public domain or openly licensed.
 | Hebrew word tagging + grammar | [openscriptures/morphhb](https://github.com/openscriptures/morphhb) | CC BY 4.0 |
 | Greek word tagging + grammar | [STEPBible/STEPBible-Data](https://github.com/STEPBible/STEPBible-Data) TAGNT | CC BY 4.0 |
 | Cross-references | [scrollmapper/bible_databases](https://github.com/scrollmapper/bible_databases) | Public Domain |
+| Translation notes | [unfoldingWord en_tn](https://git.door43.org/unfoldingWord/en_tn) | CC BY-SA 4.0 |
 
 ---
 
@@ -535,6 +559,9 @@ Com verse        byble Gen 1:1 Com
 Com chapter      byble Gen 1 Com
 Com one source   byble Gen 1:1 Com "Matthew Henry"
 Com articles     byble com
+
+Exeg             byble Gen 1:1 Exeg
+Exeg range       byble John 1:1-3 Exeg
 
 Import xref       byble import xref  file.csv   "Source Name"
 Import lexicon    byble import lex   file.csv   "Source Name"

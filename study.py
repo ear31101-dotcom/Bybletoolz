@@ -7,7 +7,7 @@ DB_PATH = os.path.join(os.path.dirname(__file__), "bible.db")
 sys.path.insert(0, os.path.dirname(__file__))
 
 from modules.parser import parse_input
-from modules import passage, lex, con, cross, com, importer
+from modules import passage, lex, con, cross, com, exeg, importer
 
 
 def main():
@@ -52,6 +52,9 @@ def main():
   byble Gen 1:1 Com                 Show all imported commentaries
   byble Gen 1:1 Com "Matthew Henry" Filter to one source
 
+  ── Exeg — exegetical guide ──────────────────────────────
+  byble Gen 1:1 Exeg                Passage + original language + cross-refs + translation notes
+
   ── Import — add custom data ─────────────────────────────
   byble import com   file.cmtx  "Matthew Henry"   Commentary (e-Sword or CSV)
   byble import xref  file.csv   "My Cross-Refs"   Cross-references
@@ -87,6 +90,8 @@ def main():
         cross.display(parsed, DB_PATH)
     elif mode == "com":
         com.display(parsed, DB_PATH)
+    elif mode == "exeg":
+        exeg.display(parsed, DB_PATH)
     else:
         passage.display(parsed, DB_PATH)
 

@@ -69,7 +69,7 @@ BOOK_ALIASES = {
     "rv": "Revelation", "rev": "Revelation", "revelation": "Revelation",
 }
 
-MODES = {"lex", "con", "cross", "com"}
+MODES = {"lex", "con", "cross", "com", "exeg"}
 CROSS_STYLES = {"flat", "grp"}
 TRANSLATIONS = {"kjv", "asv", "bsb", "ylt", "bbe"}
 
@@ -168,6 +168,11 @@ def parse_input(args):
             result["error"] = (
                 "Cross mode requires a verse reference. "
                 "Example: byble Gen 1:1 Cross"
+            )
+        elif result["mode"] == "exeg":
+            result["error"] = (
+                "Exeg mode requires a verse reference. "
+                "Example: byble Gen 1:1 Exeg"
             )
         # book-only Com is valid — shows book introduction
         elif result["mode"] is None and result["chapter"] is None:

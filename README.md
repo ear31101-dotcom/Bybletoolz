@@ -11,6 +11,7 @@ A local terminal-based Bible study tool. Stores the full Bible text, Strong's He
 | **Con**     | `byble Gen 1:1 Con bara` | Trace a Hebrew/Greek root across the Bible        |
 | **Cross**   | `byble Gen 1:1 Cross` | Show cross-references linked to a verse              |
 | **Com**    | `byble Gen 1:1 Com` | Display imported commentary for a verse, chapter, or book |
+| **Exeg**   | `byble Gen 1:1 Exeg` | Passage text, original language, cross-references, and translation notes in one view |
 
 ## Setup
 
@@ -41,6 +42,17 @@ Five public-domain translations are included: `KJV`, `ASV`, `BSB`, `YLT`, `BBE`
 ```bash
 byble John 3:16 YLT
 ```
+
+## Exegetical Guide (Exeg)
+
+`byble Gen 1:1 Exeg` combines four lenses in one view:
+
+1. **Passage** — verse text in all five translations
+2. **Original Language** — every tagged word with Strong's number, transliteration, morphological form, and gloss
+3. **Cross-References** — linked parallel passages
+4. **Translation Notes** — phrase-by-phrase exegetical notes from [unfoldingWord](https://www.unfoldingword.org/) (CC BY-SA 4.0), highlighting figures of speech, grammar issues, and cultural context
+
+Translation notes are downloaded automatically by `setup/build_db.py`.
 
 ## Importing Commentary (Com)
 
