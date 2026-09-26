@@ -1,12 +1,12 @@
 import re
 import sqlite3
-from rich.console import Console
 from rich.rule import Rule
 from rich.table import Table
 
 from modules.grammar import decode as decode_grammar
+from modules.console import make_console
 
-console = Console()
+console = make_console()
 
 
 def _migrate(cur):
@@ -53,6 +53,8 @@ def _render_note_text(note):
 
 
 def display(parsed, db_path):
+    global console
+    console = make_console()
     con = sqlite3.connect(db_path)
     cur = con.cursor()
     _migrate(cur)

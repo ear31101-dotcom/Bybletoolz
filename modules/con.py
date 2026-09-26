@@ -1,14 +1,17 @@
 import sqlite3
-from rich.console import Console
 from rich.table import Table
 from rich.text import Text
 
-console = Console()
+from modules.console import make_console
+
+console = make_console()
 
 PAGE_SIZE = 20
 
 
 def display(parsed, db_path):
+    global console
+    console = make_console()
     con = sqlite3.connect(db_path)
     cur = con.cursor()
 

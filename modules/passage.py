@@ -1,14 +1,14 @@
 import sqlite3
-from rich.console import Console
 from rich.text import Text
 
-console = Console()
+from modules.console import make_console
 
 VALID_TRANSLATIONS = {"KJV", "ASV", "BSB", "YLT", "BBE"}
 DEFAULT_TRANSLATION = "KJV"
 
 
 def display(parsed, db_path):
+    console = make_console()
     con = sqlite3.connect(db_path)
     cur = con.cursor()
 

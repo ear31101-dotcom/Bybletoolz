@@ -16,10 +16,11 @@ import sqlite3
 import csv
 import os
 import re
-from rich.console import Console
 from rich.table import Table
 
-console = Console()
+from modules.console import make_console
+
+console = make_console()
 
 OT_BOOKS = [
     "Genesis","Exodus","Leviticus","Numbers","Deuteronomy","Joshua","Judges","Ruth",
@@ -141,6 +142,8 @@ def _ensure_custom_tables(cur):
 
 
 def display(args, db_path):
+    global console
+    console = make_console()
     if not args:
         _usage()
         return

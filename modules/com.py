@@ -1,8 +1,9 @@
 import sqlite3
-from rich.console import Console
 from rich.rule import Rule
 
-console = Console()
+from modules.console import make_console
+
+console = make_console()
 
 
 def _migrate(cur, con):
@@ -110,6 +111,8 @@ def _display_articles(cur, con, source_filter):
 
 
 def display(parsed, db_path):
+    global console
+    console = make_console()
     con = sqlite3.connect(db_path)
     cur = con.cursor()
 
