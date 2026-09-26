@@ -52,7 +52,8 @@ def create_tables(cur):
             from_verse   INTEGER NOT NULL,
             to_book      TEXT NOT NULL,
             to_chapter   INTEGER NOT NULL,
-            to_verse     INTEGER NOT NULL
+            to_verse     INTEGER NOT NULL,
+            UNIQUE (from_book, from_chapter, from_verse, to_book, to_chapter, to_verse)
         );
 
         CREATE TABLE IF NOT EXISTS translation_notes (
