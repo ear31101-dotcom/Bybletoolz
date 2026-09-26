@@ -7,7 +7,7 @@ DB_PATH = os.path.join(os.path.dirname(__file__), "bible.db")
 sys.path.insert(0, os.path.dirname(__file__))
 
 from modules.parser import parse_input
-from modules import passage, lex, con, cross, com, exeg, importer, pager
+from modules import passage, lex, con, cross, com, exeg, importer
 
 
 def main():
@@ -83,17 +83,17 @@ def main():
     mode = parsed["mode"]
 
     if mode == "lex":
-        pager.run(lex.display, parsed, DB_PATH)
+        lex.display(parsed, DB_PATH)
     elif mode == "con":
-        con.display(parsed, DB_PATH)          # interactive — no pager
+        con.display(parsed, DB_PATH)
     elif mode == "cross":
-        pager.run(cross.display, parsed, DB_PATH)
+        cross.display(parsed, DB_PATH)
     elif mode == "com":
-        com.display(parsed, DB_PATH)          # interactive — no pager
+        com.display(parsed, DB_PATH)
     elif mode == "exeg":
-        pager.run(exeg.display, parsed, DB_PATH)
+        exeg.display(parsed, DB_PATH)
     else:
-        pager.run(passage.display, parsed, DB_PATH)
+        passage.display(parsed, DB_PATH)
 
 
 if __name__ == "__main__":
