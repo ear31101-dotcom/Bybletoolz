@@ -1,4 +1,7 @@
 import sqlite3
+import sys
+import termios
+import tty
 from rich.table import Table
 from rich.text import Text
 
@@ -296,6 +299,19 @@ def _resolve_strongs(cur, word, book, chapter, verse):
     return None
 
 
+def _read_key():
+    """Read a single keypress without requiring Enter. Falls back to line input."""
+    if not sys.stdin.isatty():
+        return sys.stdin.readline().strip().lower()
+    fd = sys.stdin.fileno()
+    old = termios.tcgetattr(fd)
+    try:
+        tty.setraw(fd)
+        return sys.stdin.read(1)
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, old)
+
+
 def _paginate(results, word, total):
     page = 0
     while True:
@@ -317,11 +333,17 @@ def _paginate(results, word, total):
         if end >= total:
             break
 
-        console.print(
-            f"\n  [dim]Showing {end} of {total}  ·  [n] next page  ·  [q] quit[/dim]"
+        shown = min(end, total)
+        console.print()
+        console.rule(
+            f"[dim]Showing [bold]{shown}[/bold] of [bold]{total}[/bold]"
+            f"    [bold white]↵ Enter[/bold white] [dim]next page[/dim]"
+            f"    [bold white]q[/bold white] [dim]quit[/dim]",
+            style="dim",
         )
-        key = console.input("  ").strip().lower()
-        if key == "q":
+
+        key = _read_key()
+        if key in ("q", "Q", "\x03"):   # q, Q, or Ctrl-C
             break
         page += 1
 
