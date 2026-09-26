@@ -24,7 +24,7 @@ def download():
 
 
 def load(cur):
-    rows = []
+    seen = set()
     pattern = re.compile(
         r"VALUES\s*\(\s*'([^']+)'\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*'([^']+)'\s*,\s*(\d+)\s*,\s*(\d+)",
         re.IGNORECASE,
@@ -38,11 +38,13 @@ def load(cur):
             for line in f:
                 m = pattern.search(line)
                 if m:
-                    rows.append((
+                    row = (
                         m.group(1), int(m.group(2)), int(m.group(3)),
                         m.group(4), int(m.group(5)), int(m.group(6)),
-                    ))
+                    )
+                    seen.add(row)
 
+    rows = list(seen)
     cur.executemany(
         "INSERT OR IGNORE INTO xrefs (from_book, from_chapter, from_verse, to_book, to_chapter, to_verse) VALUES (?,?,?,?,?,?)",
         rows,
