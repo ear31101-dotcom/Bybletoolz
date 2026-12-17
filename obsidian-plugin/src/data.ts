@@ -1,4 +1,4 @@
-// Loads the files written by obsidian/export.py. Reading goes through a
+// Loads the files written by obsidian-plugin/export.py. Reading goes through a
 // caller-supplied function so the same code runs in Obsidian (desktop and
 // mobile, via app.vault.adapter) and in Node tests.
 
@@ -53,7 +53,7 @@ export class BibleData {
     const meta = JSON.parse(decoder.decode(new Uint8Array(buf))) as Meta;
     if (meta.version !== DATA_VERSION) {
       throw new Error(
-        `Bybletoolz data is version ${meta.version}, but this plugin needs version ${DATA_VERSION}. Rerun obsidian/export.py.`,
+        `Bybletoolz data is version ${meta.version}, but this plugin needs version ${DATA_VERSION}. Rerun obsidian-plugin/export.py.`,
       );
     }
     this.meta = meta;

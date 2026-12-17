@@ -6,7 +6,7 @@ The CLI is not touched: this script only reads bible.db and borrows two
 helpers (grammar.decode and parser.BOOK_ALIASES) without changing them.
 
 Usage:
-    .venv/bin/python obsidian/export.py OUT_DIR [--db PATH]
+    .venv/bin/python obsidian-plugin/export.py OUT_DIR [--db PATH]
 
 OUT_DIR is normally the plugin's data folder inside a vault:
     <vault>/.obsidian/plugins/bybletoolz/data

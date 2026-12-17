@@ -2,7 +2,7 @@ import { readFileSync } from "fs";
 import { BibleData } from "../src/data";
 import { Meta, RefParser } from "../src/ref";
 
-// Point BYBLE_DATA at an export folder (obsidian/export.py OUT_DIR).
+// Point BYBLE_DATA at an export folder (obsidian-plugin/export.py OUT_DIR).
 export const DATA_DIR = process.env.BYBLE_DATA ?? "";
 
 export async function load(): Promise<{ data: BibleData; meta: Meta; parser: RefParser }> {

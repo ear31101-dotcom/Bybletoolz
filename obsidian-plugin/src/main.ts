@@ -49,7 +49,7 @@ export default class BybletoolzPlugin extends Plugin {
     } catch (e) {
       this.loadError = (await this.app.vault.adapter.exists(`${dataDir}/meta.json`))
         ? (e as Error).message
-        : `Bybletoolz data not found in ${dataDir}. Run obsidian/export.py — see the Bybletoolz Guide.`;
+        : `Bybletoolz data not found in ${dataDir}. Run obsidian-plugin/export.py — see the Bybletoolz Guide.`;
       new Notice(this.loadError, 10000);
     }
 

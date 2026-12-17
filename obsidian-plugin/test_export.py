@@ -3,7 +3,7 @@
 Check that the exported data matches what the CLI's queries return.
 
 Usage:
-    .venv/bin/python obsidian/test_export.py
+    .venv/bin/python obsidian-plugin/test_export.py
 """
 import gzip
 import json
