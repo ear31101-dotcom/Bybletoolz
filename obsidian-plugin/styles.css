@@ -1,58 +1,76 @@
-/* Bybletoolz plugin */
+/* Bybletoolz plugin: live study box (styled like the Thermo Interpolator) */
 
-.byble-modal .byble-input {
-  width: 100%;
-  font-size: var(--font-ui-large);
-  padding: var(--size-4-2) var(--size-4-3);
+.byble-box {
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  padding: var(--size-4-3);
+  margin: var(--size-4-2) 0;
+  background: var(--background-secondary);
 }
 
-.byble-modal .byble-status {
-  margin: var(--size-4-2) 0;
+.byble-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-4-2) var(--size-4-4);
+  align-items: flex-end;
+}
+
+.byble-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.byble-field > span:first-child {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+.byble-field-ref { flex: 1 1 14em; }
+.byble-field-ref .byble-input {
+  width: 100%;
+  font-size: var(--font-ui-medium);
+}
+
+.byble-status {
+  margin-top: var(--size-4-2);
   color: var(--text-muted);
   font-size: var(--font-ui-small);
-  min-height: 1.5em;
 }
-.byble-modal .byble-status.is-ok { color: var(--text-success); }
-.byble-modal .byble-status.is-error { color: var(--text-error); }
+.byble-status.is-ok { color: var(--text-success); }
+.byble-status.is-error { color: var(--text-error); }
 
-.byble-modal .byble-suggest {
+.byble-suggest {
   display: flex;
   flex-wrap: wrap;
   gap: var(--size-4-2);
+  margin-top: var(--size-4-2);
 }
-.byble-modal .byble-suggest:empty { display: none; }
-.byble-modal .byble-chip {
+.byble-suggest:empty { display: none; }
+.byble-chip {
   /* big enough to tap on a phone */
   min-height: 36px;
   padding: 0 var(--size-4-3);
   border-radius: var(--radius-l);
 }
 
+.byble-out:not(:empty) { margin-top: var(--size-4-3); }
+.byble-out > :first-child { margin-top: 0; }
+.byble-out > :last-child { margin-bottom: 0; }
+
 /* Original-language tables scroll sideways on narrow screens */
-.byble-output .callout-content .table-wrapper,
-.byble-output .callout-content table {
+.byble-out .callout-content .table-wrapper,
+.byble-out .callout-content table {
   display: block;
   overflow-x: auto;
   max-width: 100%;
 }
-.byble-output .callout-content td:nth-child(3) {
+.byble-out .callout-content td:nth-child(3) {
   font-size: 1.15em;
   unicode-bidi: plaintext;
   white-space: nowrap;
 }
 
-.byble-output .byble-part + .byble-part { margin-top: var(--size-4-4); }
-
-.byble-output .byble-xref {
+.byble-out .byble-xref {
   cursor: pointer;
   color: var(--text-accent);
 }
-.byble-output .byble-xref:hover { text-decoration: underline; }
-
-.byble-error {
-  color: var(--text-error);
-  font-size: var(--font-ui-small);
-  padding: var(--size-4-2) 0;
-}
-
-.byble-result-modal { width: min(720px, 95vw); }
+.byble-out .byble-xref:hover { text-decoration: underline; }

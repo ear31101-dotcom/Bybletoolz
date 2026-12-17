@@ -6,6 +6,8 @@ test("references pick the right mode", async () => {
   const { parser } = await load();
   const cases: [string, string, string, number][] = [
     ["Jn 3:16", "exeg", "John 3:16", 1],
+    ["Jn 3:16-17", "passage", "John 3:16–17", 2],
+    ["Jn 3", "passage", "John 3", 36],
     ["john 3:16", "exeg", "John 3:16", 1],
     ["1 Jn 1:9", "exeg", "1 John 1:9", 1],
     ["1Jn 1:9", "exeg", "1 John 1:9", 1],

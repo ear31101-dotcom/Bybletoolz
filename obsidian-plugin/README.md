@@ -25,14 +25,18 @@ On first start the plugin creates a **Bybletoolz Guide** note in the vault with 
 
 ## Using it
 
-- **Study window:** click the book icon in the ribbon, or run **Bybletoolz: Study a reference**. Type a reference such as `Jn 3:16`, `Rom 5:18-19` or `Ps 23 BSB` and choose **Insert**.
-- **Live blocks:** write a `byble` code block with one reference per line:
+- **Insert a study box:** click the book icon in the ribbon, or run **Bybletoolz: Insert study**. A box appears in the note at the cursor.
+- **Type a reference** such as `Jn 3:16`, `Jn 3:16-17` or `Jn 3`. The result appears under the box as you type, and the line under the field says whether you'll get Exeg or Passage. For a Passage, pick the translation from the menu next to the field.
+- **Press Enter or click away** and the reference is saved into the note, so the study is there next time. Underneath, each box is a small `byble` code block:
 
   ````
   ```byble
   Jn 3:16
   ```
   ````
+
+  Put one reference per line to get one box per line.
+- **Tap a cross-reference** in an Exeg study to open that verse in the same box.
 
 ## Update the data only
 
@@ -67,7 +71,8 @@ BYBLE_DATA=/path/to/exported/data npm test --prefix obsidian-plugin   # parser a
 | `src/ref.ts` | Reference parsing and the one-verse → Exeg rule |
 | `src/data.ts` | Loads the data files (works on mobile) |
 | `src/render.ts` | Builds the Passage and Exeg Markdown |
-| `src/modal.ts` | The study window |
+| `src/block.ts` | The live study box |
+| `src/blockedit.ts` | Finds a box's `byble` block in the note to save the reference |
 | `src/guide.ts` | The Bybletoolz Guide note |
 | `styles.css` | Plugin styles |
 | `test/` | Parser and Markdown tests |

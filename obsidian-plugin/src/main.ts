@@ -1,17 +1,7 @@
-import {
-  App,
-  Editor,
-  MarkdownRenderChild,
-  MarkdownRenderer,
-  MarkdownView,
-  Notice,
-  Plugin,
-  PluginSettingTab,
-  Setting,
-} from "obsidian";
+import { App, Editor, Notice, Plugin, PluginSettingTab, Setting } from "obsidian";
+import { renderStudyBlock } from "./block";
 import { BibleData } from "./data";
 import { ensureGuide } from "./guide";
-import { ResultModal, StudyModal } from "./modal";
 import { Meta, ParseResult, RefParser } from "./ref";
 import { studyMarkdown } from "./render";
 
@@ -19,17 +9,15 @@ interface Settings {
   defaultTranslation: string;
   guideFolder: string;
   guideCreated: boolean;
-  lastRef: string;
-  lastTranslation: string;
 }
 
 const DEFAULTS: Settings = {
   defaultTranslation: "KJV",
   guideFolder: "",
   guideCreated: false,
-  lastRef: "",
-  lastTranslation: "",
 };
+
+const EMPTY_BLOCK = "```byble\n\n```\n";
 
 export default class BybletoolzPlugin extends Plugin {
   settings: Settings = { ...DEFAULTS };
@@ -53,13 +41,18 @@ export default class BybletoolzPlugin extends Plugin {
       new Notice(this.loadError, 10000);
     }
 
-    this.addRibbonIcon("book-open", "Bybletoolz: Study a reference", () => this.openStudy());
-
+    // Like "Insert property interpolator": drop an empty study box at the cursor.
     this.addCommand({
-      id: "study-reference",
-      name: "Study a reference",
+      id: "insert-study",
+      name: "Insert study",
       icon: "book-open",
-      callback: () => this.openStudy(),
+      editorCallback: (editor) => this.insertStudy(editor),
+    });
+
+    this.addRibbonIcon("book-open", "Bybletoolz: Insert study", () => {
+      const editor = this.app.workspace.activeEditor?.editor;
+      if (editor) this.insertStudy(editor);
+      else new Notice("Open a note in editing mode, then tap the book icon to add a study.");
     });
 
     this.addCommand({
@@ -69,11 +62,9 @@ export default class BybletoolzPlugin extends Plugin {
       callback: () => void this.openGuide(),
     });
 
-    this.registerMarkdownCodeBlockProcessor("byble", (source, el, ctx) => {
-      const child = new MarkdownRenderChild(el);
-      ctx.addChild(child);
-      void this.renderBlock(source, el, ctx.sourcePath, child);
-    });
+    this.registerMarkdownCodeBlockProcessor("byble", (source, el, ctx) =>
+      renderStudyBlock(this, source, el, ctx),
+    );
 
     this.addSettingTab(new BybletoolzSettingTab(this.app, this));
 
@@ -91,7 +82,12 @@ export default class BybletoolzPlugin extends Plugin {
   }
 
   async loadSettings() {
-    this.settings = Object.assign({}, DEFAULTS, await this.loadData());
+    const saved = (await this.loadData()) ?? {};
+    this.settings = {
+      defaultTranslation: saved.defaultTranslation ?? DEFAULTS.defaultTranslation,
+      guideFolder: saved.guideFolder ?? DEFAULTS.guideFolder,
+      guideCreated: saved.guideCreated ?? DEFAULTS.guideCreated,
+    };
   }
 
   async saveSettings() {
@@ -111,26 +107,12 @@ export default class BybletoolzPlugin extends Plugin {
     );
   }
 
-  private activeEditor(): Editor | null {
-    return this.app.workspace.getActiveViewOfType(MarkdownView)?.editor ?? null;
-  }
-
-  openStudy(initial?: string) {
-    const editor = this.activeEditor();
-    new StudyModal(this.app, this, initial ?? this.settings.lastRef, !!editor, (md, label) => {
-      const ed = this.activeEditor();
-      if (ed) {
-        const cur = ed.getCursor();
-        const before = cur.ch > 0 ? "\n\n" : "";
-        ed.replaceRange(`${before}${md}\n`, cur);
-      } else {
-        this.showResult(label, md, "");
-      }
-    }).open();
-  }
-
-  showResult(title: string, md: string, sourcePath: string) {
-    new ResultModal(this.app, title, md, sourcePath, (el) => this.linkCrossRefs(el, sourcePath)).open();
+  /** Put an empty study block on its own lines at the cursor. */
+  insertStudy(editor: Editor) {
+    const cur = editor.getCursor();
+    const before = editor.getLine(cur.line).trim() ? "\n\n" : "";
+    if (before) editor.setCursor({ line: cur.line, ch: editor.getLine(cur.line).length });
+    editor.replaceSelection(`${before}${EMPTY_BLOCK}`);
   }
 
   async openGuide() {
@@ -142,55 +124,6 @@ export default class BybletoolzPlugin extends Plugin {
     } catch (e) {
       new Notice(`Bybletoolz: could not open the guide. ${(e as Error).message}`);
     }
-  }
-
-  private async renderBlock(source: string, el: HTMLElement, sourcePath: string, child: MarkdownRenderChild) {
-    el.addClass("byble-output");
-    const lines = source.split("\n").map((l) => l.trim()).filter(Boolean);
-    if (!lines.length) {
-      el.createDiv({ cls: "byble-error", text: "Empty byble block. Add a reference, e.g. Jn 3:16." });
-      return;
-    }
-    if (!this.parser) {
-      el.createDiv({ cls: "byble-error", text: this.loadError });
-      return;
-    }
-    for (const line of lines) {
-      const r = this.parser.parse(line);
-      const part = el.createDiv("byble-part");
-      if (!r.ok) {
-        part.createDiv({ cls: "byble-error", text: `${line}: ${r.error}` });
-        continue;
-      }
-      try {
-        const md = await this.markdownFor(r);
-        await MarkdownRenderer.render(this.app, md, part, sourcePath, child);
-        this.linkCrossRefs(part, sourcePath);
-      } catch (e) {
-        part.createDiv({ cls: "byble-error", text: `${line}: ${(e as Error).message}` });
-      }
-    }
-  }
-
-  /** Make cross-reference labels tappable: open that verse's study in a pop-up. */
-  private linkCrossRefs(el: HTMLElement, sourcePath: string) {
-    if (!this.parser) return;
-    el.querySelectorAll<HTMLElement>('.callout[data-callout="example"] li > strong:first-child').forEach((strong) => {
-      const label = strong.textContent ?? "";
-      const r = this.parser!.parse(label);
-      if (!r.ok) return;
-      strong.addClass("byble-xref");
-      strong.setAttr("role", "button");
-      strong.addEventListener("click", async (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        try {
-          this.showResult(r.label, await this.markdownFor(r), sourcePath);
-        } catch (err) {
-          new Notice((err as Error).message);
-        }
-      });
-    });
   }
 }
 
@@ -219,7 +152,6 @@ class BybletoolzSettingTab extends PluginSettingTab {
         for (const t of meta?.translations ?? ["KJV", "ASV", "BSB", "YLT", "BBE"]) d.addOption(t, t);
         d.setValue(this.plugin.settings.defaultTranslation).onChange(async (v) => {
           this.plugin.settings.defaultTranslation = v;
-          this.plugin.settings.lastTranslation = "";
           await this.plugin.saveSettings();
         });
       });
