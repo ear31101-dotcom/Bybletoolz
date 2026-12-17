@@ -111,6 +111,9 @@ def main():
 
     print("\n[5/7] Loading additional translations...")
     load_translations.load(cur)
+    renamed = load_translations.fix_book_names(cur)
+    if renamed:
+        print(f"  Renamed {renamed:,} verses to KJV book names.")
     con.commit()
 
     print("\n[6/7] Loading rich lexicons (BDB/Thayer's)...")
