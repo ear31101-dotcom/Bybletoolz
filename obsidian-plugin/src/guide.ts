@@ -71,7 +71,7 @@ The plugin reads data files that are made from your Bybletoolz database on your 
 
 \`\`\`bash
 cd ~/Code/Bybletoolz
-.venv/bin/python obsidian/export.py "<vault>/.obsidian/plugins/bybletoolz/data"
+.venv/bin/python obsidian-plugin/export.py "<vault>/.obsidian/plugins/bybletoolz/data"
 \`\`\`
 
 iCloud then syncs the new files to your phone and tablet.
