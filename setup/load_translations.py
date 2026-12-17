@@ -36,12 +36,37 @@ _ROMAN_PREFIX = {
 }
 
 
+# Book names in the scrollmapper files that differ from the KJV names
+_BOOK_RENAMES = {
+    "Revelation of John": "Revelation",
+}
+
+
 def _normalize_book(name):
-    """Rewrite Roman-numeral prefixes (I Samuel → 1 Samuel) to match KJV names."""
+    """Rewrite book names to match KJV: Roman-numeral prefixes (I Samuel →
+    1 Samuel) and whole-name differences (Revelation of John → Revelation)."""
+    if name in _BOOK_RENAMES:
+        return _BOOK_RENAMES[name]
     for roman, arabic in _ROMAN_PREFIX.items():
         if name.startswith(roman):
             return arabic + name[len(roman):]
     return name
+
+
+def fix_book_names(cur):
+    """Repair a database built before _BOOK_RENAMES existed.
+
+    Returns the number of verses renamed. Safe to run more than once.
+    """
+    renamed = 0
+    for old, new in _BOOK_RENAMES.items():
+        cur.execute(
+            "UPDATE OR IGNORE verses SET book=? WHERE book=?", (new, old)
+        )
+        renamed += cur.rowcount
+        # Anything left would duplicate a verse already stored under the new name
+        cur.execute("DELETE FROM verses WHERE book=?", (old,))
+    return renamed
 
 
 def load(cur):
@@ -71,3 +96,21 @@ def load(cur):
         total += len(rows)
 
     print(f"  Translations total: {total:,} verses.")
+
+
+if __name__ == "__main__":
+    # Repair an existing bible.db without rebuilding it:
+    #   .venv/bin/python setup/load_translations.py --fix-names
+    import sqlite3
+    import sys
+
+    if "--fix-names" not in sys.argv[1:]:
+        sys.exit("Usage: python setup/load_translations.py --fix-names")
+    db_path = os.path.join(os.path.dirname(__file__), "..", "bible.db")
+    if not os.path.exists(db_path):
+        sys.exit("bible.db not found. Run setup/build_db.py first.")
+    con = sqlite3.connect(db_path)
+    n = fix_book_names(con.cursor())
+    con.commit()
+    con.close()
+    print(f"Renamed {n:,} verses to KJV book names.")
