@@ -9,34 +9,42 @@ tags:
   - bybletoolz
 ---
 
-Bybletoolz shows Bible passages and a verse-by-verse study guide from data stored inside this vault. It works offline on your computer, phone and tablet.
+Bybletoolz puts a study box in your note. Type a Bible reference and the passage or study guide appears right underneath. It works offline on your computer, phone and tablet, from data stored inside this vault.
 
 You can add your own notes to this page. The plugin won't overwrite it.
 
 ## Quick start
 
-1. Open the study window in one of these ways:
-   - tap the **book icon** in the ribbon (on a phone, it's in the side menu)
-   - run **Bybletoolz: Study a reference** from the command palette
-   - add that command to the mobile toolbar in *Settings → Mobile*
-2. Type a reference, like \`Jn 3:16\`.
-3. The line under the box shows what you'll get. Tap **Insert** to put it in your note at the cursor.
+1. In a note, put the cursor where you want the study, then:
+   - tap the **book icon** in the ribbon (on a phone, it's in the side menu), or
+   - run **Bybletoolz: Insert study** from the command palette, or
+   - add that command to the mobile toolbar in *Settings → Mobile*.
+2. A study box appears. Type a reference in it, like \`Jn 3:16\`.
+3. The result shows up under the box as you type. Press Enter or tap away, and the reference is saved in the note, so the study is there next time.
+
+Try it here:
+
+\`\`\`byble
+Jn 3:16
+\`\`\`
 
 ## One verse or many
+
+The box picks what to show from the reference you type:
 
 | You type | You get |
 |---|---|
 | One verse: \`Jn 3:16\` | **Exeg**, the exegetical guide for that verse |
-| A range: \`Rom 5:18-19\` | **Passage**, the verses in one translation |
-| A chapter: \`Ps 23\` | **Passage**, the whole chapter |
+| A range: \`Jn 3:16-17\` | **Passage**, the verses in one translation |
+| A chapter: \`Jn 3\` | **Passage**, the whole chapter |
 
-Exeg works on a single verse. To study several verses closely, look them up one at a time.
+The line under the box tells you which one you'll get, for example *John 3:16–17 · 2 verses → Passage*.
 
 ## What Exeg shows
 
 1. **Passage:** the KJV text, plus ASV, BSB, YLT and BBE wherever their wording differs.
 2. **Original Language:** each Hebrew or Greek word with its Strong's number, transliteration, grammatical form and a short meaning.
-3. **Cross-References:** related verses, with their KJV text.
+3. **Cross-References:** related verses, with their KJV text. Tap one to study that verse in the same box.
 4. **Translation Notes:** notes on phrases, figures of speech and context, from unfoldingWord (CC BY-SA 4.0).
 
 Sections 2–4 start collapsed. Tap a heading to open it.
@@ -44,12 +52,12 @@ Sections 2–4 start collapsed. Tap a heading to open it.
 ## Writing references
 
 - Full names or abbreviations: \`John\`, \`Jn\`, \`Joh\`. Books with numbers work with or without a space: \`1 John\`, \`1Jn\`.
-- A verse: \`Jn 3:16\`. A range: \`Rom 5:18-19\`. A whole chapter: \`Gen 1\`.
-- Pick a translation for Passage by adding it at the end: \`Ps 23 BSB\`. Available: KJV, ASV, BSB, YLT, BBE. Without one, the default from the plugin settings is used.
+- If you start typing a book name, the box suggests matching books. Tap one to fill it in.
+- For a Passage, pick the translation from the **Translation** menu next to the box, or type it at the end: \`Ps 23 BSB\`. Available: KJV, ASV, BSB, YLT, BBE. Without one, the default from the plugin settings is used.
 
-## Live study blocks
+## Several studies
 
-Instead of inserting text, you can write a \`byble\` code block. It shows the study whenever you view the note, and stays small in the file:
+Insert as many study boxes as you like; each works on its own. A box saves its reference into a small \`byble\` block in the note, which you'll see if you switch to source mode:
 
 \`\`\`\`
 \`\`\`byble
@@ -57,13 +65,7 @@ Jn 3:16
 \`\`\`
 \`\`\`\`
 
-Put several references in one block, one per line. Here is a live example:
-
-\`\`\`byble
-Ps 23:1-3
-\`\`\`
-
-In a live block, tap a cross-reference to open that verse's study in a pop-up.
+You can also write these blocks by hand. Put one reference per line to get one box per line.
 
 ## Updating the data
 
@@ -81,6 +83,7 @@ iCloud then syncs the new files to your phone and tablet.
 - **"Bybletoolz data not found":** the data files are missing from \`.obsidian/plugins/bybletoolz/data\`. Run the export command above, then reload Obsidian.
 - **"Unknown book":** check the spelling, or use an abbreviation such as Gen, Exo, Matt.
 - **"… has only N verses":** the verse number is past the end of that chapter.
+- **The book icon does nothing:** open a note and switch to editing mode first.
 - **The guide is gone:** run **Bybletoolz: Open guide** to bring it back.
 `;
 
