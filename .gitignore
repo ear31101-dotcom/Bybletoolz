@@ -7,3 +7,9 @@ __pycache__/
 *.pyo
 Import Info/*.pdf
 Import Info/Commentary Library (gitignore)/
+
+# Obsidian plugin build output
+obsidian/plugin/node_modules/
+obsidian/plugin/main.js
+obsidian/plugin/.test-build/
+obsidian/plugin/data/
