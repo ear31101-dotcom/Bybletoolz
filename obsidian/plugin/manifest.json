@@ -1,0 +1,9 @@
+{
+  "id": "bybletoolz",
+  "name": "Bybletoolz",
+  "version": "0.1.0",
+  "minAppVersion": "1.4.0",
+  "description": "Study Bible passages and single-verse exegesis from your local Bybletoolz data. Works offline on desktop and mobile.",
+  "author": "Eric Rojas",
+  "isDesktopOnly": false
+}

@@ -1,0 +1,58 @@
+/* Bybletoolz plugin */
+
+.byble-modal .byble-input {
+  width: 100%;
+  font-size: var(--font-ui-large);
+  padding: var(--size-4-2) var(--size-4-3);
+}
+
+.byble-modal .byble-status {
+  margin: var(--size-4-2) 0;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  min-height: 1.5em;
+}
+.byble-modal .byble-status.is-ok { color: var(--text-success); }
+.byble-modal .byble-status.is-error { color: var(--text-error); }
+
+.byble-modal .byble-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-4-2);
+}
+.byble-modal .byble-suggest:empty { display: none; }
+.byble-modal .byble-chip {
+  /* big enough to tap on a phone */
+  min-height: 36px;
+  padding: 0 var(--size-4-3);
+  border-radius: var(--radius-l);
+}
+
+/* Original-language tables scroll sideways on narrow screens */
+.byble-output .callout-content .table-wrapper,
+.byble-output .callout-content table {
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
+}
+.byble-output .callout-content td:nth-child(3) {
+  font-size: 1.15em;
+  unicode-bidi: plaintext;
+  white-space: nowrap;
+}
+
+.byble-output .byble-part + .byble-part { margin-top: var(--size-4-4); }
+
+.byble-output .byble-xref {
+  cursor: pointer;
+  color: var(--text-accent);
+}
+.byble-output .byble-xref:hover { text-decoration: underline; }
+
+.byble-error {
+  color: var(--text-error);
+  font-size: var(--font-ui-small);
+  padding: var(--size-4-2) 0;
+}
+
+.byble-result-modal { width: min(720px, 95vw); }
