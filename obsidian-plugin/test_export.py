@@ -111,6 +111,38 @@ class ExportMatchesDb(unittest.TestCase):
                 ).fetchone()
                 self.assertGreaterEqual(count, row[0] or 0, f"{b['name']} {i + 1}")
 
+    def lexicon(self, key):
+        with gzip.open(os.path.join(self.tmp.name, "lexicon", f"{key}.json.gz")) as f:
+            return json.load(f)
+
+    def test_lexicon_covers_every_word(self):
+        entries = {**self.lexicon("greek"), **self.lexicon("hebrew")}
+        total = self.con.execute("SELECT COUNT(*) FROM strongs").fetchone()[0]
+        self.assertEqual(len(entries), total)
+        used = {r[0] for r in self.con.execute("SELECT DISTINCT strongs_number FROM verse_words")}
+        self.assertFalse(used - set(entries), "words in verses with no lexicon entry")
+
+    def test_lexicon_entry(self):
+        greek = self.lexicon("greek")
+        word, translit, pron, gloss, root, definition = greek["G25"]
+        row = self.con.execute(
+            "SELECT word, transliteration, pronunciation, root, rich_definition "
+            "FROM strongs WHERE number='G25'"
+        ).fetchone()
+        self.assertEqual([word, translit, pron, root], [row[0], row[1], row[2], row[3].strip()])
+        self.assertEqual(gloss, "to love")
+        self.assertIn("to love, to feel and exhibit esteem", definition)
+        self.assertIn("\n", definition)  # numbered senses stay on their own lines
+        for line in definition.split("\n"):
+            self.assertEqual(line, line.strip())
+            self.assertTrue(line)
+        self.assertIn("H7462", self.lexicon("hebrew"))
+        self.assertNotIn("H7462", greek)
+
+    def test_clean_definition(self):
+        self.assertEqual(export.clean_definition("  a \n\n   1. b  \r\n"), "a\n1. b")
+        self.assertEqual(export.clean_definition(None), "")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

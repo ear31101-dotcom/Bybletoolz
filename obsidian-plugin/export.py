@@ -15,6 +15,8 @@ Output:
     meta.json              books, aliases, verse counts, data version
     kjv.json.gz            KJV text of every verse (for cross-reference previews)
     books/<Book>.json.gz   per-book: 5 translations, words, xrefs, notes
+    lexicon/greek.json.gz  full Strong's entries, read when a word is tapped
+    lexicon/hebrew.json.gz
 """
 import argparse
 import gzip
@@ -68,6 +70,16 @@ def clean_note(note):
 
 def short_gloss(gloss, rich_gloss):
     return ((rich_gloss or gloss) or "").split(";")[0].strip()
+
+
+def clean_definition(text):
+    """Trim each line of a lexicon definition and drop blank lines.
+
+    The rich definitions are indented with stray spaces; the line breaks
+    between numbered senses are kept.
+    """
+    lines = [l.strip() for l in (text or "").replace("\r", "").split("\n")]
+    return "\n".join(l for l in lines if l)
 
 
 def write_gz(path, obj):
@@ -195,6 +207,43 @@ def export(db_path, out_dir):
         name = f"{book}.json.gz"
         sizes[f"books/{name}"] = write_gz(
             os.path.join(out_dir, "books", name), {"book": book, "chapters": chapters}
+        )
+
+    # 5. Lexicon: {number: [word, transliteration, pronunciation, gloss, root, definition]}
+    #    Same choice of fields as modules/lex.py: a custom lexicon entry wins,
+    #    otherwise the rich gloss/definition when there is one.
+    lexicon = {"greek": {}, "hebrew": {}}
+    cur.execute(
+        "SELECT number, language, word, transliteration, pronunciation, gloss, rich_gloss, "
+        "definition, rich_definition, root FROM strongs"
+    )
+    for num, lang, word, translit, pron, gloss, rgloss, defn, rdefn, root in cur.fetchall():
+        key = "hebrew" if lang == "Hebrew" else "greek"
+        lexicon[key][num] = [
+            word or "", translit or "", pron or "", ((rgloss or gloss) or "").strip(),
+            (root or "").strip(), clean_definition(rdefn or defn),
+        ]
+    cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='custom_lexicon'")
+    if cur.fetchone():
+        cur.execute(
+            "SELECT number, language, word, transliteration, gloss, definition, root "
+            "FROM custom_lexicon ORDER BY id"
+        )
+        seen = set()
+        for num, lang, word, translit, gloss, defn, root in cur.fetchall():
+            if num in seen:  # the CLI takes the first match
+                continue
+            seen.add(num)
+            key = "hebrew" if (lang == "Hebrew" or num.startswith("H")) else "greek"
+            old = lexicon[key].get(num)
+            lexicon[key][num] = [
+                word or "", translit or "", old[2] if old else "", (gloss or "").strip(),
+                (root or "").strip(), clean_definition(defn),
+            ]
+    os.makedirs(os.path.join(out_dir, "lexicon"), exist_ok=True)
+    for key, entries in lexicon.items():
+        sizes[f"lexicon/{key}.json.gz"] = write_gz(
+            os.path.join(out_dir, "lexicon", f"{key}.json.gz"), entries
         )
 
     con.close()
