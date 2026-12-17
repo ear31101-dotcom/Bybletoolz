@@ -43,11 +43,23 @@ The line under the box tells you which one you'll get, for example *John 3:16–
 ## What Exeg shows
 
 1. **Passage:** the KJV text, plus ASV, BSB, YLT and BBE wherever their wording differs.
-2. **Original Language:** each Hebrew or Greek word with its Strong's number, transliteration, grammatical form and a short meaning.
+2. **Original Language:** each Hebrew or Greek word with its Strong's number, transliteration, grammatical form and a short meaning. Tap a word or its Strong's number to see its full definition (see below).
 3. **Cross-References:** related verses, with their KJV text. Tap one to study that verse in the same box.
 4. **Translation Notes:** notes on phrases, figures of speech and context, from unfoldingWord (CC BY-SA 4.0).
 
 Sections 2–4 start collapsed. Tap a heading to open it.
+
+## Word definitions
+
+In the Original Language table, tap a Hebrew or Greek word, or its Strong's number, to open its full lexicon entry under the table. The entry shows:
+
+- the word, its transliteration and pronunciation
+- **Form here:** its grammatical form in this verse
+- **Gloss:** its short meaning
+- **Root:** where the word comes from. Tap a Strong's number in the root to open that word; **← Back** returns to the one before.
+- the full **definition**, with each sense on its own line
+
+Tap another word to switch to it, or tap **✕** (or the same word again) to close the entry.
 
 ## Writing references
 
@@ -83,6 +95,7 @@ iCloud then syncs the new files to your phone and tablet.
 - **"Bybletoolz data not found":** the data files are missing from \`.obsidian/plugins/bybletoolz/data\`. Run the export command above, then reload Obsidian.
 - **"Unknown book":** check the spelling, or use an abbreviation such as Gen, Exo, Matt.
 - **"… has only N verses":** the verse number is past the end of that chapter.
+- **"Word definitions aren't in the Bybletoolz data yet":** the data files were made before definitions were added. Run the export command above.
 - **The book icon does nothing:** open a note and switch to editing mode first.
 - **The guide is gone:** run **Bybletoolz: Open guide** to bring it back.
 `;

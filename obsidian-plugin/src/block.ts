@@ -18,10 +18,18 @@ import {
   TFile,
 } from "obsidian";
 import { findBlock, lineEdit, setBlockLine } from "./blockedit";
+import type { Word } from "./data";
+import { strongsSegments } from "./lexicon";
 import type BybletoolzPlugin from "./main";
 import type { ParseResult } from "./ref";
 
 const RENDER_DELAY_MS = 350;
+
+/** A word in the definition panel: its Strong's number, and its row in the verse (-1 if reached from a root). */
+interface Shown {
+  number: string;
+  index: number;
+}
 const TRANSLATION_TOKEN = /\s+([A-Za-z]{3})\s*$/;
 
 export class StudyBlock extends MarkdownRenderChild {
@@ -40,6 +48,14 @@ export class StudyBlock extends MarkdownRenderChild {
   private outComponent: Component | null = null;
   private timer: number | null = null;
   private renderToken = 0;
+
+  // Word-definition panel (Exeg's Original Language table)
+  private wordPanel: HTMLElement | null = null;
+  private wordRows = new Map<number, HTMLElement>(); // word index in the verse → table row
+  private words: Word[] = [];
+  private wordHistory: Shown[] = []; // words shown before, for Back
+  private wordShown: Shown | null = null;
+  private wordToken = 0;
 
   constructor(
     containerEl: HTMLElement,
@@ -198,6 +214,177 @@ export class StudyBlock extends MarkdownRenderChild {
     this.outEl.empty();
     await MarkdownRenderer.render(this.app, md, this.outEl, this.ctx.sourcePath, this.outComponent);
     this.linkCrossRefs();
+    if (r.mode === "exeg") await this.linkWords(token);
+  }
+
+  /** Tapping a Greek or Hebrew word (or its Strong's number) shows its full definition. */
+  private async linkWords(token: number) {
+    const r = this.result;
+    this.wordPanel = null;
+    this.wordRows = new Map();
+    this.wordShown = null;
+    this.wordHistory = [];
+    if (!r?.ok) return;
+    const v = await this.plugin.data.verse(r.ref.book, r.ref.chapter, r.ref.start);
+    if (token !== this.renderToken || !v) return;
+    this.words = v.w;
+
+    const callout = this.outEl.querySelector<HTMLElement>('.callout[data-callout="info"]');
+    const table = callout?.querySelector("table");
+    if (!callout || !table) return;
+    const rows = Array.from(table.querySelectorAll<HTMLElement>("tbody tr"));
+    if (rows.length !== this.words.length) return; // table doesn't line up with the data
+
+    rows.forEach((row, i) => {
+      const number = this.words[i][1];
+      if (!number) return;
+      this.wordRows.set(i, row);
+      // column 2 is the Strong's number, column 3 the original word
+      for (const cell of [row.children[1], row.children[2]] as HTMLElement[]) {
+        if (!cell) continue;
+        cell.addClass("byble-word");
+        cell.setAttr("role", "button");
+        cell.setAttr("tabindex", "0");
+        cell.setAttr("aria-label", `Definition of ${number}`);
+        const open = (e: Event) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (this.wordShown?.index === i && !this.wordHistory.length) this.closeWord();
+          else void this.showWord(number, i, true);
+        };
+        cell.addEventListener("click", open);
+        cell.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") open(e);
+        });
+      }
+    });
+
+    // The panel sits under the table, inside the (foldable) callout
+    const content = callout.querySelector<HTMLElement>(".callout-content") ?? callout;
+    this.wordPanel = content.createDiv("byble-lex");
+    this.wordPanel.hide();
+  }
+
+  /**
+   * Show a word's lexicon entry in the panel.
+   * `index` is the word's row in this verse (for its form here), or -1 for a
+   * word reached from another entry's root. `fresh` starts a new history.
+   */
+  private async showWord(number: string, index: number, fresh: boolean) {
+    const panel = this.wordPanel;
+    if (!panel) return;
+    if (fresh) this.wordHistory = [];
+    else if (this.wordShown) this.wordHistory.push(this.wordShown);
+    this.wordShown = { number, index };
+    const token = ++this.wordToken;
+
+    const selected = index >= 0 ? this.wordRows.get(index) : undefined;
+    for (const row of this.wordRows.values()) row.toggleClass("is-selected", row === selected);
+
+    let entry;
+    try {
+      entry = await this.plugin.data.lexEntry(number);
+    } catch (e) {
+      if (token !== this.wordToken) return;
+      panel.empty();
+      panel.show();
+      panel.createDiv({ cls: "byble-lex-error", text: (e as Error).message });
+      return;
+    }
+    // Strong's numbers in the root that have an entry of their own can be tapped
+    // (a few roots name numbers that aren't in the lexicon)
+    const rootSegs = strongsSegments(entry?.root ?? "");
+    const linkable = new Set<string>();
+    for (const seg of rootSegs) {
+      if (!seg.number || seg.number === number || linkable.has(seg.number)) continue;
+      try {
+        if (await this.plugin.data.lexEntry(seg.number)) linkable.add(seg.number);
+      } catch {
+        // leave it as plain text
+      }
+    }
+    if (token !== this.wordToken) return; // another word was tapped meanwhile
+
+    panel.empty();
+    panel.show();
+
+    const head = panel.createDiv("byble-lex-head");
+    const title = head.createDiv("byble-lex-title");
+    title.createSpan({ cls: "byble-lex-num", text: number });
+    if (entry) {
+      title.createSpan({ cls: "byble-lex-word", text: entry.word, attr: { lang: entry.language === "Hebrew" ? "he" : "grc" } });
+      if (entry.transliteration) title.createSpan({ cls: "byble-lex-translit", text: entry.transliteration });
+      if (entry.pronunciation) title.createSpan({ cls: "byble-lex-pron", text: `(${entry.pronunciation})` });
+      title.createSpan({ cls: "byble-lex-lang", text: entry.language });
+    }
+    const buttons = head.createDiv("byble-lex-buttons");
+    if (this.wordHistory.length) {
+      const back = buttons.createEl("button", { cls: "byble-lex-btn", text: "← Back", attr: { "aria-label": "Back" } });
+      back.addEventListener("click", (e) => {
+        e.preventDefault();
+        const prev = this.wordHistory.pop();
+        if (!prev) return;
+        this.wordShown = null; // don't push the current word again
+        void this.showWord(prev.number, prev.index, false);
+      });
+    }
+    const close = buttons.createEl("button", { cls: "byble-lex-btn", text: "✕", attr: { "aria-label": "Close definition" } });
+    close.addEventListener("click", (e) => {
+      e.preventDefault();
+      this.closeWord();
+    });
+
+    if (!entry) {
+      panel.createDiv({ cls: "byble-lex-empty", text: `No lexicon entry for ${number}.` });
+      return;
+    }
+
+    const facts = panel.createDiv("byble-lex-facts");
+    const fact = (label: string, fill: (el: HTMLElement) => void) => {
+      const line = facts.createDiv("byble-lex-fact");
+      line.createSpan({ cls: "byble-lex-label", text: label });
+      fill(line.createSpan());
+    };
+    const form = index >= 0 ? this.words[index]?.[4] : "";
+    if (form) fact("Form here", (el) => el.setText(form));
+    if (entry.gloss) fact("Gloss", (el) => el.setText(entry.gloss));
+    if (entry.root) {
+      fact("Root", (el) => {
+        for (const seg of rootSegs) {
+          if (!seg.number || !linkable.has(seg.number)) {
+            el.appendText(seg.text);
+            continue;
+          }
+          const link = el.createSpan({ cls: "byble-lex-link", text: seg.text, attr: { role: "button", tabindex: "0" } });
+          const go = (e: Event) => {
+            e.preventDefault();
+            e.stopPropagation();
+            void this.showWord(seg.number!, -1, false);
+          };
+          link.addEventListener("click", go);
+          link.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") go(e);
+          });
+        }
+      });
+    }
+
+    if (entry.definition) {
+      const def = panel.createDiv("byble-lex-def");
+      for (const line of entry.definition.split("\n")) def.createDiv({ text: line });
+    }
+    panel.scrollIntoView({ block: "nearest" });
+  }
+
+  private closeWord() {
+    this.wordToken++;
+    this.wordShown = null;
+    this.wordHistory = [];
+    for (const row of this.wordRows.values()) row.removeClass("is-selected");
+    if (this.wordPanel) {
+      this.wordPanel.empty();
+      this.wordPanel.hide();
+    }
   }
 
   /** Tapping a cross-reference opens that verse in this same box. */

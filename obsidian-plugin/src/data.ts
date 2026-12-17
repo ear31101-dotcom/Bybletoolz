@@ -26,6 +26,21 @@ interface BookFile {
   chapters: VerseData[][];
 }
 
+/** A full Strong's entry, as shown when a word is tapped. */
+export interface LexEntry {
+  number: string;
+  language: "Greek" | "Hebrew";
+  word: string;
+  transliteration: string;
+  pronunciation: string;
+  gloss: string;
+  root: string;
+  definition: string; // senses on separate lines
+}
+
+/** [word, transliteration, pronunciation, gloss, root, definition] */
+type LexRow = [string, string, string, string, string, string];
+
 export type ReadBinary = (path: string) => Promise<ArrayBuffer>;
 
 const decoder = new TextDecoder("utf-8");
@@ -34,6 +49,7 @@ export class BibleData {
   private meta: Meta | null = null;
   private kjv: Record<string, string[][]> | null = null;
   private books = new Map<string, BookFile>(); // insertion order = LRU order
+  private lexicons = new Map<string, Promise<Record<string, LexRow>>>();
   private static MAX_BOOKS = 3;
 
   constructor(private read: ReadBinary, private base: string) {}
@@ -103,5 +119,38 @@ export class BibleData {
   async kjvText(bookIndex: number, chapter: number, verse: number): Promise<string> {
     if (!this.kjv) this.kjv = await this.readGz<Record<string, string[][]>>("kjv.json.gz");
     return this.kjv[String(bookIndex)]?.[chapter - 1]?.[verse - 1] ?? "";
+  }
+
+  /**
+   * The full lexicon entry for a Strong's number (G25, H7462), or null if
+   * there is none. Each language's file is read the first time it's needed.
+   */
+  async lexEntry(number: string): Promise<LexEntry | null> {
+    const n = number.trim().toUpperCase();
+    const hebrew = n.startsWith("H");
+    if (!hebrew && !n.startsWith("G")) return null;
+    const key = hebrew ? "hebrew" : "greek";
+    let file = this.lexicons.get(key);
+    if (!file) {
+      file = this.readGz<Record<string, LexRow>>(`lexicon/${key}.json.gz`);
+      this.lexicons.set(key, file);
+      file.catch(() => this.lexicons.delete(key)); // let a later tap try again
+    }
+    let table: Record<string, LexRow>;
+    try {
+      table = await file;
+    } catch {
+      throw new Error(
+        "Word definitions aren't in the Bybletoolz data yet. Rerun obsidian-plugin/export.py and copy the data folder again.",
+      );
+    }
+    const row = table[n];
+    if (!row) return null;
+    const [word, transliteration, pronunciation, gloss, root, definition] = row;
+    return {
+      number: n,
+      language: hebrew ? "Hebrew" : "Greek",
+      word, transliteration, pronunciation, gloss, root, definition,
+    };
   }
 }

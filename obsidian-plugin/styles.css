@@ -74,3 +74,66 @@
   color: var(--text-accent);
 }
 .byble-out .byble-xref:hover { text-decoration: underline; }
+
+/* Tappable Greek/Hebrew words and their definition panel */
+/* Normal text colour with a dotted underline: some themes' accent colour is
+   too dark to read on a dark background */
+.byble-out .byble-word,
+.byble-lex-link {
+  cursor: pointer;
+  color: var(--text-normal);
+  text-decoration: underline dotted var(--text-accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.byble-out .byble-word:hover,
+.byble-lex-link:hover { text-decoration-style: solid; }
+.byble-out tr.is-selected td { background: var(--background-modifier-hover); }
+
+.byble-lex {
+  margin-top: var(--size-4-3);
+  padding: var(--size-4-3);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  background: var(--background-primary);
+}
+.byble-lex-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--size-4-2);
+}
+.byble-lex-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px var(--size-4-2);
+}
+.byble-lex-num { font-weight: var(--font-semibold); }
+.byble-lex-word { font-size: 1.4em; unicode-bidi: plaintext; }
+.byble-lex-translit { font-style: italic; }
+.byble-lex-pron, .byble-lex-lang { color: var(--text-muted); font-size: var(--font-ui-small); }
+.byble-lex-buttons { display: flex; gap: var(--size-4-1); flex-shrink: 0; }
+.byble-lex-btn {
+  /* big enough to tap on a phone */
+  min-height: 32px;
+  min-width: 32px;
+  padding: 0 var(--size-4-2);
+}
+.byble-lex-facts { margin-top: var(--size-4-2); }
+.byble-lex-fact { margin-top: 2px; }
+.byble-lex-label {
+  display: inline-block;
+  min-width: 6em;
+  color: var(--text-muted);
+}
+.byble-lex-def {
+  margin-top: var(--size-4-2);
+  padding-top: var(--size-4-2);
+  border-top: 1px solid var(--background-modifier-border);
+  max-height: 22em;
+  overflow-y: auto;
+}
+.byble-lex-def > div + div { margin-top: 0.35em; }
+.byble-lex-error, .byble-lex-empty { margin-top: var(--size-4-2); color: var(--text-muted); }
+.byble-lex-error { color: var(--text-error); }

@@ -9,7 +9,7 @@ This folder is the Obsidian plugin version of Bybletoolz. It brings two Bybletoo
 
 Type one verse and you get Exeg; type more than one and you get Passage.
 
-The terminal version of Bybletoolz (the rest of this repository) is unchanged by the plugin. The plugin never runs Python. Instead, `export.py` turns `bible.db` into compressed data files (about 23 MB) that sit inside the vault and sync with it, so the plugin works offline on a phone or tablet too.
+The terminal version of Bybletoolz (the rest of this repository) is unchanged by the plugin. The plugin never runs Python. Instead, `export.py` turns `bible.db` into compressed data files (about 24 MB) that sit inside the vault and sync with it, so the plugin works offline on a phone or tablet too.
 
 ## Install into a vault
 
@@ -37,6 +37,7 @@ On first start the plugin creates a **Bybletoolz Guide** note in the vault with 
 
   Put one reference per line to get one box per line.
 - **Tap a cross-reference** in an Exeg study to open that verse in the same box.
+- **Tap a Greek or Hebrew word** (or its Strong's number) in the Original Language table to see its full lexicon entry under the table: pronunciation, form in this verse, gloss, root and the full definition. Strong's numbers in the root can be tapped too.
 
 ## Update the data only
 
@@ -71,12 +72,13 @@ BYBLE_DATA=/path/to/exported/data npm test --prefix obsidian-plugin   # parser a
 | `src/ref.ts` | Reference parsing and the one-verse → Exeg rule |
 | `src/data.ts` | Loads the data files (works on mobile) |
 | `src/render.ts` | Builds the Passage and Exeg Markdown |
-| `src/block.ts` | The live study box |
+| `src/block.ts` | The live study box and the word-definition panel |
+| `src/lexicon.ts` | Finds Strong's numbers in a lexicon entry's root |
 | `src/blockedit.ts` | Finds a box's `byble` block in the note to save the reference |
 | `src/guide.ts` | The Bybletoolz Guide note |
 | `styles.css` | Plugin styles |
 | `test/` | Parser and Markdown tests |
-| `export.py` | Writes `meta.json`, `kjv.json.gz` and `books/<Book>.json.gz` from `bible.db` |
+| `export.py` | Writes `meta.json`, `kjv.json.gz`, `books/<Book>.json.gz` and `lexicon/{greek,hebrew}.json.gz` from `bible.db` |
 | `test_export.py` | Checks the export against the database |
 | `install.sh` | Build, copy and export into a vault in one step |
 
