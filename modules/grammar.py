@@ -131,27 +131,47 @@ def _decode_greek_verb(morph1, morph2):
 
 # ── Hebrew (morphhb / OSIS morph codes) ───────────────────────────────────────
 #
-# Tags are prefixed H (Hebrew), then:
-#   V = verb:      HV{stem}{aspect}{person}{gender}{number}
-#   N = noun:      HN{type}{gender}{number}{state}
-#   A = adjective: HA{gender}{number}{state}
-#   P = pronoun, R = preposition, C = conjunction, T = particle, D = adverb
+# Codes: https://hb.openscriptures.org/parsing/HebrewMorphologyCodes.html
+# One language letter (H = Hebrew, A = Aramaic) starts the whole tag, then:
+#   V = verb:      V{stem}{type}{person}{gender}{number}; participles have
+#                  V{stem}{type}{gender}{number}{state}
+#   N = noun:      N{type}{gender}{number}{state}
+#   A = adjective: A{type}{gender}{number}{state}
+#   P = pronoun:   P{type}{person}{gender}{number}
+#   R = preposition, C = conjunction, T = particle, D = adverb, S = suffix
+# Stem letters are case-sensitive (p = Piel, P = Pual) and differ in Aramaic.
 #
-# Compound tags: "HR/Ncbsa" — slash-separated prefix + main word; take the last.
+# Compound tags: "HR/Ncbsa" — slash-separated prefix + main word + suffix.
 
 _HB_STEM = {
-    'q': 'Qal',      'Q': 'Qal',      'N': 'Niphal',  'P': 'Piel',
-    'u': 'Pual',     'H': 'Hiphil',   'h': 'Hophal',  'D': 'Hithpael',
-    't': 'Hithpael', 'o': 'Polel',    'O': 'Polal',   'r': 'Hithpolel',
-    'f': 'Poel',     'F': 'Poal',     'e': 'Hithpoel',
+    'q': 'Qal',       'N': 'Niphal',     'p': 'Piel',       'P': 'Pual',
+    'h': 'Hiphil',    'H': 'Hophal',     't': 'Hithpael',   'o': 'Polel',
+    'O': 'Polal',     'r': 'Hithpolel',  'm': 'Poel',       'M': 'Poal',
+    'k': 'Palel',     'K': 'Pulal',      'Q': 'Qal pass',   'l': 'Pilpel',
+    'L': 'Polpal',    'f': 'Hithpalpel', 'D': 'Nithpael',   'j': 'Pealal',
+    'i': 'Pilel',     'u': 'Hothpaal',   'c': 'Tiphil',     'v': 'Hishtaphel',
+    'w': 'Nithpalel', 'y': 'Nithpoel',   'z': 'Hithpoel',
+}
+
+_ARAMAIC_STEM = {
+    'q': 'Peal',       'Q': 'Peil',       'u': 'Hithpeel',   'p': 'Pael',
+    'P': 'Ithpaal',    'M': 'Hithpaal',   'a': 'Aphel',      'h': 'Haphel',
+    's': 'Saphel',     'e': 'Shaphel',    'H': 'Hophal',     'i': 'Ithpeel',
+    't': 'Hishtaphel', 'v': 'Ishtaphel',  'w': 'Hithaphel',  'o': 'Polel',
+    'z': 'Ithpoel',    'r': 'Hithpolel',  'f': 'Hithpalpel', 'b': 'Hephal',
+    'c': 'Tiphel',     'm': 'Poel',       'l': 'Palpel',     'L': 'Ithpalpel',
+    'O': 'Ithpolel',   'G': 'Ittaphal',
 }
 
 _HB_ASPECT = {
     'p': 'Pf',        'q': 'wqtl',      'i': 'Impf',
-    'w': 'wayyiqtol', 'a': 'Imp',       'r': 'Ptcp',
-    's': 'Ptcp pass', 'f': 'Inf cs',    'x': 'Inf abs',
-    'j': 'Juss',      'c': 'Cohort',
+    'w': 'wayyiqtol', 'h': 'Cohort',    'j': 'Juss',
+    'v': 'Imp',       'r': 'Ptcp',      's': 'Ptcp pass',
+    'a': 'Inf abs',   'c': 'Inf cs',
 }
+
+_HB_NOUN = {'c': 'Noun', 'g': 'Gentilic', 'p': 'Proper'}
+_HB_ADJ  = {'a': 'Adj', 'c': 'Num', 'g': 'Gentilic', 'o': 'Ordinal'}
 
 _HB_PERSON = {'1': '1st', '2': '2nd', '3': '3rd'}
 _HB_GENDER = {'m': 'Masc', 'f': 'Fem', 'c': 'Com', 'b': 'Both'}
@@ -159,50 +179,25 @@ _HB_NUMBER = {'s': 'Sg', 'p': 'Pl', 'd': 'Du'}
 _HB_STATE  = {'a': 'Abs', 'c': 'Cs', 'd': 'Det'}
 
 
+# Which part of a compound tag to show: the word itself, not its prefix/suffix
+_HB_PRIORITY = {'V': 0, 'N': 1, 'A': 2, 'P': 3, 'R': 4, 'C': 4, 'T': 5, 'D': 5, 'S': 9}
+
+
 def decode_hebrew(tag):
-    """Decode a morphhb OSIS morph tag into a readable string."""
-    if not tag:
+    """Decode a morphhb OSIS morph tag (Hebrew or Aramaic) into a readable string."""
+    if not tag or tag[0] not in 'HA':
+        return ''
+    stems = _ARAMAIC_STEM if tag[0] == 'A' else _HB_STEM
+    segments = [s for s in tag[1:].split('/') if s]
+    if not segments:
         return ''
 
-    # Compound tags encode prefix+word or word+suffix, e.g.:
-    #   "HR/Ncfsa"     — preposition prefix + noun (show noun)
-    #   "HVqrmsc/Sp1cs" — verb + pronominal suffix (show verb)
-    #   "HC/To"        — conjunction + particle
-    # Strategy: find the most informative (lexically richest) segment.
-    # Priority: V > N > A > P > R/C/T/D  (verbs & nouns beat prefixes)
-    segments = tag.split('/')
+    main = min(segments, key=lambda s: _HB_PRIORITY.get(s[0], 10))
+    pos, rest = main[0], main[1:]
 
-    POS_PRIORITY = {'V': 0, 'N': 1, 'A': 2, 'P': 3,
-                    'R': 4, 'C': 4, 'T': 5, 'D': 5, 'S': 9}
-
-    def _seg_priority(seg):
-        if seg.startswith('H') and len(seg) > 1:
-            return POS_PRIORITY.get(seg[1], 8)
-        if len(seg) > 1 and seg[0] in POS_PRIORITY:
-            # bare segment like "Ncfsa" — treat as H-stripped noun/verb/etc.
-            return POS_PRIORITY.get(seg[0], 8)
-        return 10  # single-letter prefix or unknown
-
-    best = min(segments, key=_seg_priority)
-    main_seg = best
-
-    # Strip H prefix if present; bare segments (e.g. "Ncfsa") need no stripping
-    if main_seg.startswith('H'):
-        main_seg = main_seg[1:]
-
-    tag = main_seg
-    if not tag:
-        return ''
-
-    if not tag:
-        return ''
-
-    pos  = tag[0]
-    rest = tag[1:]
-
-    if   pos == 'V': return _decode_hebrew_verb(rest)
-    elif pos == 'N': return _decode_hebrew_noun(rest)
-    elif pos == 'A': return _decode_hebrew_adj(rest)
+    if   pos == 'V': return _decode_hebrew_verb(rest, stems)
+    elif pos == 'N': return _hebrew_parts(_HB_NOUN.get(rest[:1], 'Noun'), rest[1:])
+    elif pos == 'A': return _hebrew_parts(_HB_ADJ.get(rest[:1], 'Adj'), rest[1:])
     elif pos == 'P': return _decode_hebrew_pronoun(rest)
     elif pos == 'R': return 'Prep'
     elif pos == 'C': return 'Conj'
@@ -212,87 +207,38 @@ def decode_hebrew(tag):
     else:            return pos
 
 
-def _decode_hebrew_verb(rest):
-    """HV{stem}{aspect}{person}{gender}{number}"""
+def _hebrew_parts(label, rest):
+    """label + {gender}{number}{state}"""
+    tables = (_HB_GENDER, _HB_NUMBER, _HB_STATE)
+    return ' · '.join([label] + [t[c] for t, c in zip(tables, rest) if c in t])
+
+
+def _hebrew_pgn(rest):
+    """{person}{gender}{number}; 'x' marks a value that doesn't apply"""
+    tables = (_HB_PERSON, _HB_GENDER, _HB_NUMBER)
+    return [t[c] for t, c in zip(tables, rest) if c in t]
+
+
+def _decode_hebrew_verb(rest, stems=_HB_STEM):
     if not rest:
         return 'Verb'
-
-    stem   = _HB_STEM.get(rest[0], rest[0])
-    aspect = _HB_ASPECT.get(rest[1], rest[1]) if len(rest) > 1 else ''
-    parts  = ['Verb', stem, aspect]
-
-    # Finite verbs: person + gender + number (indices 2-4)
-    # Participles / infinitives may have gender + number but no person
-    if len(rest) >= 5:
-        person = _HB_PERSON.get(rest[2], '')
-        gender = _HB_GENDER.get(rest[3], '')
-        number = _HB_NUMBER.get(rest[4], '')
-        parts += [p for p in [person, gender, number] if p]
-    elif len(rest) >= 4:
-        gender = _HB_GENDER.get(rest[2], '')
-        number = _HB_NUMBER.get(rest[3], '')
-        parts += [p for p in [gender, number] if p]
-
-    return ' · '.join(p for p in parts if p)
-
-
-def _decode_hebrew_noun(rest):
-    """HN{type}{gender}{number}{state}  (type: c=common, p=proper)"""
-    if not rest:
-        return 'Noun'
-
-    label = 'Noun' if rest[0] == 'c' else 'Proper'
-    parts = [label]
-
-    # rest[1]=gender, rest[2]=number, rest[3]=state
-    if len(rest) >= 4:
-        gender = _HB_GENDER.get(rest[1], '')
-        number = _HB_NUMBER.get(rest[2], '')
-        state  = _HB_STATE.get(rest[3], '')
-        parts += [p for p in [gender, number, state] if p]
-    elif len(rest) >= 3:
-        gender = _HB_GENDER.get(rest[1], '')
-        number = _HB_NUMBER.get(rest[2], '')
-        parts += [p for p in [gender, number] if p]
-
-    return ' · '.join(p for p in parts if p)
-
-
-def _decode_hebrew_adj(rest):
-    """HA{gender}{number}{state}"""
-    if not rest:
-        return 'Adj'
-
-    parts = ['Adj']
-    if len(rest) >= 3:
-        gender = _HB_GENDER.get(rest[0], '')
-        number = _HB_NUMBER.get(rest[1], '')
-        state  = _HB_STATE.get(rest[2], '')
-        parts += [p for p in [gender, number, state] if p]
-
-    return ' · '.join(p for p in parts if p)
+    label = f"Verb · {stems.get(rest[0], rest[0])}"
+    if len(rest) < 2:
+        return label
+    label += f" · {_HB_ASPECT.get(rest[1], rest[1])}"
+    if rest[1] in 'rs':  # participles: gender, number, state
+        return _hebrew_parts(label, rest[2:])
+    return ' · '.join([label] + _hebrew_pgn(rest[2:]))
 
 
 def _decode_hebrew_pronoun(rest):
-    """HP{person}{gender}{number}"""
-    parts = ['Pron']
-    if len(rest) >= 3:
-        person = _HB_PERSON.get(rest[0], '')
-        gender = _HB_GENDER.get(rest[1], '')
-        number = _HB_NUMBER.get(rest[2], '')
-        parts += [p for p in [person, gender, number] if p]
-    return ' · '.join(p for p in parts if p)
+    """P{type}{person}{gender}{number}"""
+    return ' · '.join(['Pron'] + _hebrew_pgn(rest[1:]))
 
 
 def _decode_hebrew_suffix(rest):
-    """Pronominal suffix: HS{person}{gender}{number}"""
-    parts = ['Suf']
-    if len(rest) >= 3:
-        person = _HB_PERSON.get(rest[0], '')
-        gender = _HB_GENDER.get(rest[1], '')
-        number = _HB_NUMBER.get(rest[2], '')
-        parts += [p for p in [person, gender, number] if p]
-    return ' · '.join(p for p in parts if p)
+    """S{type}{person}{gender}{number}"""
+    return ' · '.join(['Suf'] + _hebrew_pgn(rest[1:]))
 
 
 # ── Public entry point ────────────────────────────────────────────────────────
