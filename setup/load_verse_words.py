@@ -95,43 +95,80 @@ def _parse_lemma(raw):
     return None
 
 
-def _load_hebrew(cur):
+_HEBREW_TOKEN = re.compile(
+    r'<verse osisID="[^.]+\.(\d+)\.(\d+)"|<note[^>]*>KJV:[^.<]+\.(\d+)\.(\d+)[^<]*</note>|(<w\b[^>]+>)'
+)
+
+
+def _hebrew_book_rows(content, book_name):
+    """
+    Rows (book, chapter, verse, position, strongs, morph) in KJV verse numbering.
+
+    Hebrew Bibles number some verses differently: KJV Isaiah 9:6 is 9:5 in the
+    Hebrew. morphhb marks each such place with <note>KJV:Isa.9.6</note>. Words
+    after a note belong to the verse it names, also when it falls mid-verse.
+
+    Psalm titles are part of KJV verse 1. When the Hebrew gives a title verses
+    of its own (Psalm 51:1-2), those have no note, so they are moved here.
+    """
+    title_ends = {}  # psalm → Hebrew verse where KJV verse 1 starts
+    if book_name == "Psalms":
+        here = None
+        for m in _HEBREW_TOKEN.finditer(content):
+            if m.group(1):
+                here = (int(m.group(1)), int(m.group(2)))
+            elif m.group(3) and int(m.group(4)) == 1 and int(m.group(3)) == here[0]:
+                title_ends.setdefault(here[0], here[1])
+
+    rows = []
+    next_pos = {}
+    target = None
+    for m in _HEBREW_TOKEN.finditer(content):
+        if m.group(1):
+            ch, v = int(m.group(1)), int(m.group(2))
+            target = (ch, 1) if v < title_ends.get(ch, 0) else (ch, v)
+        elif m.group(3):
+            target = (int(m.group(3)), int(m.group(4)))
+        elif target:
+            lemma_m = re.search(r'lemma="([^"]+)"', m.group(5))
+            morph_m = re.search(r'morph="([^"]+)"', m.group(5))
+            strongs = _parse_lemma(lemma_m.group(1)) if lemma_m else None
+            if strongs:
+                pos = next_pos.get(target, 0)
+                next_pos[target] = pos + 1
+                rows.append((book_name, *target, pos, strongs, morph_m.group(1) if morph_m else ""))
+    return rows
+
+
+def hebrew_rows():
+    """All Hebrew word rows, in KJV verse numbering. Also used by load_grammar."""
     rows = []
     for code, book_name in HEBREW_BOOKS:
         path = os.path.join(MORPH_DIR, f"{code}.xml")
         if not os.path.exists(path):
             continue
         with open(path, "r", encoding="utf-8") as f:
-            content = f.read()
+            rows += _hebrew_book_rows(f.read(), book_name)
+    return rows
 
-        current_ch = current_v = 0
-        pos = 0
 
-        for m in re.finditer(
-            r'<verse osisID="[^.]+\.(\d+)\.(\d+)"|(<w\b[^>]+>)',
-            content,
-        ):
-            if m.group(1):  # verse tag
-                current_ch = int(m.group(1))
-                current_v  = int(m.group(2))
-                pos = 0
-            elif m.group(3) and current_ch:  # word tag — extract lemma + morph
-                wtag    = m.group(3)
-                lemma_m = re.search(r'lemma="([^"]+)"', wtag)
-                morph_m = re.search(r'morph="([^"]+)"', wtag)
-                if lemma_m:
-                    strongs = _parse_lemma(lemma_m.group(1))
-                    morph   = morph_m.group(1) if morph_m else ''
-                    if strongs:
-                        rows.append((book_name, current_ch, current_v, pos, strongs, morph))
-                        pos += 1
-
+def _load_hebrew(cur):
+    rows = hebrew_rows()
     cur.executemany(
         "INSERT OR IGNORE INTO verse_words (book, chapter, verse, word_position, strongs_number, grammar) VALUES (?,?,?,?,?,?)",
         rows,
     )
     print(f"  Hebrew: loaded {len(rows):,} word mappings.")
     return len(rows)
+
+
+def reload_hebrew(cur):
+    """Replace the Hebrew rows of an existing database (fixes old verse numbers)."""
+    missing = [c for c, _ in HEBREW_BOOKS if not os.path.exists(os.path.join(MORPH_DIR, f"{c}.xml"))]
+    if missing:
+        raise SystemExit(f"Missing Hebrew source files: {', '.join(missing)}. Run setup/build_db.py.")
+    cur.execute("DELETE FROM verse_words WHERE strongs_number LIKE 'H%'")
+    return _load_hebrew(cur)
 
 
 # ── Greek ─────────────────────────────────────────────────────────────────────

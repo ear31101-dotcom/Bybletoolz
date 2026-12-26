@@ -8,12 +8,15 @@ untouched.
 Usage:
     python setup/load_grammar.py
 """
-import re
 import os
 import sqlite3
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+
+from setup.load_verse_words import hebrew_rows  # noqa: E402
 
 DATA_DIR  = os.path.join(os.path.dirname(__file__), "..", "data")
-MORPH_DIR = os.path.join(DATA_DIR, "morphhb")
 DB_PATH   = os.path.join(os.path.dirname(__file__), "..", "bible.db")
 
 TAGNT_FILES = ["tagnt_mat_jhn.txt", "tagnt_act_rev.txt"]
@@ -30,32 +33,6 @@ TAGNT_BOOK_MAP = {
     "66_Jud": "Jude", "67_Rev": "Revelation",
 }
 
-HEBREW_BOOKS = [
-    ("Gen", "Genesis"), ("Exod", "Exodus"), ("Lev", "Leviticus"),
-    ("Num", "Numbers"), ("Deut", "Deuteronomy"), ("Josh", "Joshua"),
-    ("Judg", "Judges"), ("Ruth", "Ruth"), ("1Sam", "1 Samuel"),
-    ("2Sam", "2 Samuel"), ("1Kgs", "1 Kings"), ("2Kgs", "2 Kings"),
-    ("1Chr", "1 Chronicles"), ("2Chr", "2 Chronicles"), ("Ezra", "Ezra"),
-    ("Neh", "Nehemiah"), ("Esth", "Esther"), ("Job", "Job"),
-    ("Ps", "Psalms"), ("Prov", "Proverbs"), ("Eccl", "Ecclesiastes"),
-    ("Song", "Song of Solomon"), ("Isa", "Isaiah"), ("Jer", "Jeremiah"),
-    ("Lam", "Lamentations"), ("Ezek", "Ezekiel"), ("Dan", "Daniel"),
-    ("Hos", "Hosea"), ("Joel", "Joel"), ("Amos", "Amos"),
-    ("Obad", "Obadiah"), ("Jonah", "Jonah"), ("Mic", "Micah"),
-    ("Nah", "Nahum"), ("Hab", "Habakkuk"), ("Zeph", "Zephaniah"),
-    ("Hag", "Haggai"), ("Zech", "Zechariah"), ("Mal", "Malachi"),
-]
-
-
-def _parse_lemma(raw):
-    """Extract first numeric Strong's number from morphhb lemma attribute."""
-    for part in raw.replace("/", " ").split():
-        part = part.strip("abcdefABCDEF")
-        if part.isdigit():
-            return f"H{int(part)}"
-    return None
-
-
 def _migrate(cur):
     cur.execute("PRAGMA table_info(verse_words)")
     cols = {row[1] for row in cur.fetchall()}
@@ -66,48 +43,14 @@ def _migrate(cur):
 
 def _load_hebrew_grammar(cur):
     print("  Patching Hebrew grammar tags...")
-    total = 0
-
-    for code, book_name in HEBREW_BOOKS:
-        path = os.path.join(MORPH_DIR, f"{code}.xml")
-        if not os.path.exists(path):
-            continue
-
-        with open(path, "r", encoding="utf-8") as f:
-            content = f.read()
-
-        current_ch = current_v = 0
-        pos = 0
-        updates = []
-
-        for m in re.finditer(
-            r'<verse osisID="[^.]+\.(\d+)\.(\d+)"|(<w\b[^>]+>)',
-            content,
-        ):
-            if m.group(1):
-                current_ch = int(m.group(1))
-                current_v  = int(m.group(2))
-                pos = 0
-            elif m.group(3) and current_ch:
-                wtag    = m.group(3)
-                lemma_m = re.search(r'lemma="([^"]+)"', wtag)
-                morph_m = re.search(r'morph="([^"]+)"', wtag)
-                if lemma_m:
-                    strongs = _parse_lemma(lemma_m.group(1))
-                    morph   = morph_m.group(1) if morph_m else ''
-                    if strongs and morph:
-                        updates.append((morph, book_name, current_ch, current_v, pos))
-                    if strongs:
-                        pos += 1
-
-        cur.executemany(
-            "UPDATE verse_words SET grammar=? WHERE book=? AND chapter=? AND verse=? AND word_position=?",
-            updates,
-        )
-        total += len(updates)
-
-    print(f"  Hebrew: patched {total:,} grammar tags.")
-    return total
+    updates = [(morph, *key, strongs) for *key, strongs, morph in hebrew_rows() if morph]
+    cur.executemany(
+        "UPDATE verse_words SET grammar=? "
+        "WHERE book=? AND chapter=? AND verse=? AND word_position=? AND strongs_number=?",
+        updates,
+    )
+    print(f"  Hebrew: patched {len(updates):,} grammar tags.")
+    return len(updates)
 
 
 def _load_greek_grammar(cur):
