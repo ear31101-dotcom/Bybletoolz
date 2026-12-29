@@ -8,6 +8,10 @@ Loads four additional public-domain translations from scrollmapper/bible_databas
 import json
 import urllib.request
 import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+from setup.ylt_corrections import CORRECTIONS as YLT_CORRECTIONS  # noqa: E402
 
 DATA_DIR = os.path.join(os.path.dirname(__file__), "..", "data", "translations")
 
@@ -69,6 +73,24 @@ def fix_book_names(cur):
     return renamed
 
 
+def fix_ylt_typos(cur):
+    """Apply YLT_CORRECTIONS to the stored YLT verses.
+
+    Returns the number of verses changed. Safe to run more than once: a verse
+    that no longer holds the typo is left as it is.
+    """
+    fixed = 0
+    for book, chapter, verse, wrong, right in YLT_CORRECTIONS:
+        cur.execute(
+            "UPDATE verses SET text=replace(text, ?, ?) "
+            "WHERE translation='YLT' AND book=? AND chapter=? AND verse=? "
+            "AND instr(text, ?) > 0",
+            (wrong, right, book, chapter, verse, wrong),
+        )
+        fixed += cur.rowcount
+    return fixed
+
+
 def load(cur):
     total = 0
     for abbrev in TRANSLATIONS:
@@ -101,16 +123,21 @@ def load(cur):
 if __name__ == "__main__":
     # Repair an existing bible.db without rebuilding it:
     #   .venv/bin/python setup/load_translations.py --fix-names
+    #   .venv/bin/python setup/load_translations.py --fix-ylt
     import sqlite3
-    import sys
 
-    if "--fix-names" not in sys.argv[1:]:
-        sys.exit("Usage: python setup/load_translations.py --fix-names")
+    args = sys.argv[1:]
+    if not args or set(args) - {"--fix-names", "--fix-ylt"}:
+        sys.exit("Usage: python setup/load_translations.py [--fix-names] [--fix-ylt]")
     db_path = os.path.join(os.path.dirname(__file__), "..", "bible.db")
     if not os.path.exists(db_path):
         sys.exit("bible.db not found. Run setup/build_db.py first.")
     con = sqlite3.connect(db_path)
-    n = fix_book_names(con.cursor())
+    if "--fix-names" in args:
+        n = fix_book_names(con.cursor())
+        print(f"Renamed {n:,} verses to KJV book names.")
+    if "--fix-ylt" in args:
+        n = fix_ylt_typos(con.cursor())
+        print(f"Corrected typos in {n:,} YLT verses.")
     con.commit()
     con.close()
-    print(f"Renamed {n:,} verses to KJV book names.")

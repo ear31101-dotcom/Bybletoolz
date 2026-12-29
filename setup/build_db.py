@@ -114,6 +114,9 @@ def main():
     renamed = load_translations.fix_book_names(cur)
     if renamed:
         print(f"  Renamed {renamed:,} verses to KJV book names.")
+    fixed = load_translations.fix_ylt_typos(cur)
+    if fixed:
+        print(f"  Corrected typos in {fixed:,} YLT verses.")
     con.commit()
 
     print("\n[6/7] Loading rich lexicons (BDB/Thayer's)...")
